@@ -2,6 +2,14 @@
 
 Books by Vadim Sokolov and coauthors. Each book is free to read as a PDF, and its source and code are on GitHub.
 
+## [GTO: The Mathematics of Optimal Poker](https://vsokolov.org/books/gto_book/) <small>Von Neumann, Bellman, Bayes and the Machines</small>
+
+[![GTO: The Mathematics of Optimal Poker: Von Neumann, Bellman, Bayes and the Machines](https://vsokolov.org/books/gto_book/cover.jpg)](https://vsokolov.org/books/gto_book/) Nick Polson and Vadim Sokolov. 2026. Edition 1.
+
+How game theory went from von Neumann's model of bluffing to programs that beat poker professionals, and what a player can take from it: the arithmetic, the game theory, the machines, practical strategy, and the authors' own push or fold and river solver computations.
+
+[![PDF](https://vsokolov.org/books/icon-pdf.svg)](https://github.com/VadimSokolov/gto_book/releases/download/v1.0.0/gto_book.pdf "PDF") [![Source on GitHub](https://vsokolov.org/books/icon-github.svg)](https://github.com/VadimSokolov/gto_book "Source on GitHub") [![DOI 10.5281/zenodo.24691994](https://zenodo.org/badge/DOI/10.5281/zenodo.24691994.svg)](https://doi.org/10.5281/zenodo.24691994)
+
 ## [Computing the Riemann Hypothesis, Volume I](https://vsokolov.org/books/computing_rh/) <small>Representations of Xi, Thorin Measures and the Reciprocal Xi Function</small>
 
 [![Computing the Riemann Hypothesis, Volume I: Representations of Xi, Thorin Measures and the Reciprocal Xi Function](https://raw.githubusercontent.com/VadimSokolov/computing_rh/v3.2.0/pdf/cover_vol1.jpg)](https://vsokolov.org/books/computing_rh/) Nicholas G. Polson and Vadim Sokolov. 2026. Edition 2.
