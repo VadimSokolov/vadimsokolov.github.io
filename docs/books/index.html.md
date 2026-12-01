@@ -2,6 +2,14 @@
 
 Books by Vadim Sokolov and coauthors. Each book is free to read as a PDF, and its source and code are on GitHub.
 
+## [AGI](https://vsokolov.org/books/agi_book/) <small>Algorithms, Learning and Architectures</small>
+
+[![AGI: Algorithms, Learning and Architectures](https://vsokolov.org/books/agi_book/cover.jpg)](https://vsokolov.org/books/agi_book/) Nick Polson and Vadim Sokolov. 2026. Edition 1.
+
+A Bayesian account of artificial general intelligence: the ideal general agent is Bayes rule joined to a Bellman recursion, and modern architectures such as attention, mixtures of experts, Kolmogorov GAM networks and prior fitted networks are read as statistical estimators at scale.
+
+[![PDF](https://vsokolov.org/books/icon-pdf.svg)](https://github.com/VadimSokolov/agi-book/releases/download/v1.0.0/agi_book.pdf "PDF") [![Source on GitHub](https://vsokolov.org/books/icon-github.svg)](https://github.com/VadimSokolov/agi-book "Source on GitHub") [![DOI 10.5281/zenodo.24721640](https://zenodo.org/badge/DOI/10.5281/zenodo.24721640.svg)](https://doi.org/10.5281/zenodo.24721640)
+
 ## [GTO: The Mathematics of Optimal Poker](https://vsokolov.org/books/gto_book/) <small>Von Neumann, Bellman, Bayes and the Machines</small>
 
 [![GTO: The Mathematics of Optimal Poker: Von Neumann, Bellman, Bayes and the Machines](https://vsokolov.org/books/gto_book/cover.jpg)](https://vsokolov.org/books/gto_book/) Nick Polson and Vadim Sokolov. 2026. Edition 1.
