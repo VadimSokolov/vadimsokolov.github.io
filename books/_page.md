@@ -2,6 +2,30 @@
 
 Books by Vadim Sokolov and coauthors. Each book is free to read as a PDF, and its source and code are on GitHub.
 
+## [Computing the Riemann Hypothesis, Volume I](https://vsokolov.org/books/computing_rh/) <small>Representations of Xi, Thorin Measures and the Reciprocal Xi Function</small>
+
+[![Computing the Riemann Hypothesis, Volume I: Representations of Xi, Thorin Measures and the Reciprocal Xi Function](https://raw.githubusercontent.com/VadimSokolov/computing_rh/v3.3.0/pdf/cover_vol1.jpg)](https://vsokolov.org/books/computing_rh/) Nicholas G. Polson and Vadim Sokolov. 2026. Edition 2.
+
+The theory: representations of Riemann's Xi function, the Thorin measure whose positivity is equivalent to the Riemann Hypothesis, and the reciprocal Xi function as a generalised gamma convolution.
+
+[![PDF](https://vsokolov.org/books/icon-pdf.svg)](https://github.com/VadimSokolov/computing_rh/releases/download/v3.3.0/computing_rh_vol1.pdf "PDF") [![Source on GitHub](https://vsokolov.org/books/icon-github.svg)](https://github.com/VadimSokolov/computing_rh "Source on GitHub") [![DOI 10.5281/zenodo.24813344](https://zenodo.org/badge/DOI/10.5281/zenodo.24813344.svg)](https://doi.org/10.5281/zenodo.24813344) [![Paperback, available at Amazon](https://vsokolov.org/books/available-at-amazon.png)](https://www.amazon.com/dp/B0HQ1D4ZSF "Paperback on Amazon")
+
+## [Computing the Riemann Hypothesis, Volume II](https://vsokolov.org/books/computing_rh/) <small>Cauchy Deconvolution and Certified Computation</small>
+
+[![Computing the Riemann Hypothesis, Volume II: Cauchy Deconvolution and Certified Computation](https://raw.githubusercontent.com/VadimSokolov/computing_rh/v3.3.0/pdf/cover_vol2.jpg)](https://vsokolov.org/books/computing_rh/) Nicholas G. Polson and Vadim Sokolov. 2026. Edition 2.
+
+The computations: Riemann's Xi function in ball arithmetic, the Thorin measure at finite resolution, Cauchy deconvolution, the de Bruijn Newman flow, the barrier method and the Thorin phase diagram.
+
+[![PDF](https://vsokolov.org/books/icon-pdf.svg)](https://github.com/VadimSokolov/computing_rh/releases/download/v3.3.0/computing_rh_vol2.pdf "PDF") [![Source on GitHub](https://vsokolov.org/books/icon-github.svg)](https://github.com/VadimSokolov/computing_rh "Source on GitHub") [![DOI 10.5281/zenodo.24813350](https://zenodo.org/badge/DOI/10.5281/zenodo.24813350.svg)](https://doi.org/10.5281/zenodo.24813350) [![Paperback, available at Amazon](https://vsokolov.org/books/available-at-amazon.png)](https://www.amazon.com/dp/B0HQ1J5762 "Paperback on Amazon")
+
+## [Computing the Riemann Hypothesis, Volume III](https://vsokolov.org/books/computing_rh/) <small>Chebyshev, Landau and Thorin: Our Version of the Proof of the Riemann Hypothesis for Dirichlet L Functions</small>
+
+[![Computing the Riemann Hypothesis, Volume III: Chebyshev, Landau and Thorin: Our Version of the Proof of the Riemann Hypothesis for Dirichlet L Functions](https://raw.githubusercontent.com/VadimSokolov/computing_rh/v3.3.0/pdf/cover_vol3.jpg)](https://vsokolov.org/books/computing_rh/) Nicholas G. Polson and Vadim Sokolov. 2026. Edition 2.
+
+Our version of the proof of the Riemann Hypothesis for Dirichlet L functions: a theorem formally verified in Lean and not refereed, proved here in prose from eleven inputs quoted from the Lean edition, with the Chebyshev, Landau and Thorin strands, the other roads and what is left.
+
+[![PDF](https://vsokolov.org/books/icon-pdf.svg)](https://github.com/VadimSokolov/computing_rh/releases/download/v3.3.0/computing_rh_vol3.pdf "PDF") [![Source on GitHub](https://vsokolov.org/books/icon-github.svg)](https://github.com/VadimSokolov/computing_rh "Source on GitHub") [![DOI 10.5281/zenodo.24813361](https://zenodo.org/badge/DOI/10.5281/zenodo.24813361.svg)](https://doi.org/10.5281/zenodo.24813361)
+
 ## [AGI](https://vsokolov.org/books/agi_book/) <small>Algorithms, Learning and Architectures</small>
 
 [![AGI: Algorithms, Learning and Architectures](https://vsokolov.org/books/agi_book/cover.jpg)](https://vsokolov.org/books/agi_book/) Nick Polson and Vadim Sokolov. 2026. Edition 1.
@@ -17,30 +41,6 @@ A Bayesian account of artificial general intelligence: the ideal general agent i
 How game theory went from von Neumann's model of bluffing to programs that beat poker professionals, and what a player can take from it: the arithmetic, the game theory, the machines, practical strategy, and the authors' own push or fold and river solver computations.
 
 [![PDF](https://vsokolov.org/books/icon-pdf.svg)](https://github.com/VadimSokolov/gto_book/releases/download/v1.0.0/gto_book.pdf "PDF") [![Source on GitHub](https://vsokolov.org/books/icon-github.svg)](https://github.com/VadimSokolov/gto_book "Source on GitHub") [![DOI 10.5281/zenodo.24691994](https://zenodo.org/badge/DOI/10.5281/zenodo.24691994.svg)](https://doi.org/10.5281/zenodo.24691994)
-
-## [Computing the Riemann Hypothesis, Volume I](https://vsokolov.org/books/computing_rh/) <small>Representations of Xi, Thorin Measures and the Reciprocal Xi Function</small>
-
-[![Computing the Riemann Hypothesis, Volume I: Representations of Xi, Thorin Measures and the Reciprocal Xi Function](https://raw.githubusercontent.com/VadimSokolov/computing_rh/v3.2.0/pdf/cover_vol1.jpg)](https://vsokolov.org/books/computing_rh/) Nicholas G. Polson and Vadim Sokolov. 2026. Edition 2.
-
-The theory: representations of Riemann's Xi function, the Thorin measure whose positivity is equivalent to the Riemann Hypothesis, and the reciprocal Xi function as a generalised gamma convolution.
-
-[![PDF](https://vsokolov.org/books/icon-pdf.svg)](https://github.com/VadimSokolov/computing_rh/releases/download/v3.2.0/computing_rh_vol1.pdf "PDF") [![Source on GitHub](https://vsokolov.org/books/icon-github.svg)](https://github.com/VadimSokolov/computing_rh "Source on GitHub") [![DOI 10.5281/zenodo.24653129](https://zenodo.org/badge/DOI/10.5281/zenodo.24653129.svg)](https://doi.org/10.5281/zenodo.24653129) [![Paperback, available at Amazon](https://vsokolov.org/books/available-at-amazon.png)](https://www.amazon.com/dp/B0HQ1D4ZSF "Paperback on Amazon")
-
-## [Computing the Riemann Hypothesis, Volume II](https://vsokolov.org/books/computing_rh/) <small>Cauchy Deconvolution and Certified Computation</small>
-
-[![Computing the Riemann Hypothesis, Volume II: Cauchy Deconvolution and Certified Computation](https://raw.githubusercontent.com/VadimSokolov/computing_rh/v3.2.0/pdf/cover_vol2.jpg)](https://vsokolov.org/books/computing_rh/) Nicholas G. Polson and Vadim Sokolov. 2026. Edition 2.
-
-The computations: Riemann's Xi function in ball arithmetic, the Thorin measure at finite resolution, Cauchy deconvolution, the de Bruijn Newman flow, the barrier method and the Thorin phase diagram.
-
-[![PDF](https://vsokolov.org/books/icon-pdf.svg)](https://github.com/VadimSokolov/computing_rh/releases/download/v3.2.0/computing_rh_vol2.pdf "PDF") [![Source on GitHub](https://vsokolov.org/books/icon-github.svg)](https://github.com/VadimSokolov/computing_rh "Source on GitHub") [![DOI 10.5281/zenodo.24653132](https://zenodo.org/badge/DOI/10.5281/zenodo.24653132.svg)](https://doi.org/10.5281/zenodo.24653132) [![Paperback, available at Amazon](https://vsokolov.org/books/available-at-amazon.png)](https://www.amazon.com/dp/B0HQ1J5762 "Paperback on Amazon")
-
-## [Computing the Riemann Hypothesis, Volume III](https://vsokolov.org/books/computing_rh/) <small>Is There a Path? Routes to RH from the Thorin Programme</small>
-
-[![Computing the Riemann Hypothesis, Volume III: Is There a Path? Routes to RH from the Thorin Programme](https://raw.githubusercontent.com/VadimSokolov/computing_rh/v3.2.0/pdf/cover_vol3.jpg)](https://vsokolov.org/books/computing_rh/) Nicholas G. Polson and Vadim Sokolov. 2026. Edition 2.
-
-The assessment: the routes from the Thorin programme to the Riemann Hypothesis, the filters that test them, and what is proved and what is open after the zero free half plane Re s > 7/8.
-
-[![PDF](https://vsokolov.org/books/icon-pdf.svg)](https://github.com/VadimSokolov/computing_rh/releases/download/v3.2.0/computing_rh_vol3.pdf "PDF") [![Source on GitHub](https://vsokolov.org/books/icon-github.svg)](https://github.com/VadimSokolov/computing_rh "Source on GitHub") [![DOI 10.5281/zenodo.24653135](https://zenodo.org/badge/DOI/10.5281/zenodo.24653135.svg)](https://doi.org/10.5281/zenodo.24653135)
 
 ## [Bayesian Clinical Trials](https://vsokolov.org/books/bayesian_clinical_trials/)
 
