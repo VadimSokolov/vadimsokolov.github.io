@@ -2,6 +2,14 @@
 
 Books by Vadim Sokolov and coauthors. Each book is free to read as a PDF, and its source and code are on GitHub.
 
+## [Linnik and Goldbach](https://vsokolov.org/books/linnik_goldbach/) <small>Zeros, Powers of Two and the Thorin Programme</small>
+
+[![Linnik and Goldbach: Zeros, Powers of Two and the Thorin Programme](https://vsokolov.org/books/linnik_goldbach/cover.jpg)](https://vsokolov.org/books/linnik_goldbach/) Nicholas G. Polson and Vadim Sokolov. 2026. Edition 1.
+
+Linnik's work on Goldbach's problem, the least prime in a progression and the arithmetic of probability laws, read through the Thorin reformulation of the Riemann hypothesis, with every number checked by computation and the 2026 announced proof of GRH treated as a hypothesis.
+
+[![PDF](https://vsokolov.org/books/icon-pdf.svg)](https://github.com/VadimSokolov/linnik_goldbach/releases/download/v1.0.0/linnik_goldbach.pdf "PDF") [![Source on GitHub](https://vsokolov.org/books/icon-github.svg)](https://github.com/VadimSokolov/linnik_goldbach "Source on GitHub") [![DOI 10.5281/zenodo.25070599](https://zenodo.org/badge/DOI/10.5281/zenodo.25070599.svg)](https://doi.org/10.5281/zenodo.25070599)
+
 ## [Computing the Riemann Hypothesis, Volume I](https://vsokolov.org/books/computing_rh/) <small>Representations of Xi, Thorin Measures and the Reciprocal Xi Function</small>
 
 [![Computing the Riemann Hypothesis, Volume I: Representations of Xi, Thorin Measures and the Reciprocal Xi Function](https://raw.githubusercontent.com/VadimSokolov/computing_rh/v3.3.0/pdf/cover_vol1.jpg)](https://vsokolov.org/books/computing_rh/) Nicholas G. Polson and Vadim Sokolov. 2026. Edition 2.
