@@ -1,0 +1,1001 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif;background:#fafafa}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>The OkCupid Hack Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root {
+  --bg: #eceff3; --surface: #ffffff; --board: #f7f8fa; --ink: #17212c; --muted: #5a6674; --line: #d3d9e0;
+  --accent: #2257b0; --on-accent: #ffffff; --ball: #c9811a; --curve: #c23a2e; --coinA: #0e7f73; --coinB: #7a4fc4; --grid: #e3e7ec;
+  --h0: #eef2f9; --h1: #b9cdea; --h2: #6f98d3; --h3: #1f4a99;
+  --font-display: "Bricolage Grotesque", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f141a; --surface: #161d25; --board: #121920; --ink: #e5eaf0; --muted: #98a4b1; --line: #2a3440; --accent: #6b9ff0; --on-accent: #0b1320;
+    --ball: #f0aa3c; --curve: #ff7466; --coinA: #3cc7b4; --coinB: #b596f2; --grid: #1f2831;
+    --h0: #1b2634; --h1: #2c4a73; --h2: #4a78b5; --h3: #9cc0f2; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f141a; --surface: #161d25; --board: #121920; --ink: #e5eaf0; --muted: #98a4b1; --line: #2a3440; --accent: #6b9ff0; --on-accent: #0b1320;
+  --ball: #f0aa3c; --curve: #ff7466; --coinA: #3cc7b4; --coinB: #b596f2; --grid: #1f2831;
+  --h0: #1b2634; --h1: #2c4a73; --h2: #4a78b5; --h3: #9cc0f2; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.5; }
+.wrap { max-width: 1180px; margin: 0 auto; padding-inline: clamp(16px, 3vw, 32px); padding-block: 28px 48px; display: flex; flex-direction: column; gap: 24px; }
+header { display: flex; flex-direction: column; gap: 6px; max-width: 76ch; }
+.eyebrow { font-family: var(--font-mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(30px, 4.6vw, 46px); line-height: 1.05; margin: 0; letter-spacing: -.01em; text-wrap: balance; }
+.lead { margin: 4px 0 0; color: var(--muted); font-size: 16px; }
+.back { font-size: 13.5px; color: var(--accent); text-decoration: none; align-self: flex-start; }
+.back:hover { text-decoration: underline; }
+.src { margin: 0; font-size: 13px; color: var(--muted); max-width: 72ch; }
+.src a { color: var(--accent); }
+
+.grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; }
+@media (max-width: 900px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+.board { position: relative; background: var(--board); border: 1px solid var(--line); border-radius: 12px; padding: 12px; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.group { display: flex; flex-direction: column; gap: 10px; }
+.group + .group { border-top: 1px solid var(--line); padding-top: 16px; }
+.label { font-family: var(--font-mono); font-size: 11px; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
+.cap { font-family: var(--font-mono); font-size: 12px; font-weight: 600; color: var(--ink); margin: 2px 0 0 2px; }
+.hint { font-size: 12.5px; color: var(--muted); margin: 0; }
+.stack { display: flex; flex-direction: column; gap: 16px; }
+.field { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; }
+
+.tabs { display: flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--surface); }
+.tabs button { flex: 1 1 150px; border: 0; border-radius: 0; background: transparent; font-size: 13.5px; padding: 10px 8px; line-height: 1.2; }
+.tabs button + button { border-left: 1px solid var(--line); }
+.tabs button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+button { font: inherit; font-weight: 700; font-size: 14px; border-radius: 8px; padding: 9px 10px; cursor: pointer; border: 1px solid var(--line); background: var(--board); color: var(--ink); transition: background .15s, border-color .15s; }
+button:hover { border-color: var(--accent); }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.btns.one { grid-template-columns: 1fr; }
+.seg { display: grid; grid-template-columns: repeat(2, 1fr); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button { border: 0; border-radius: 0; background: transparent; font-size: 13px; padding: 8px 4px; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+
+.slider { display: flex; flex-direction: column; gap: 4px; }
+.slider .top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.slider label { font-weight: 700; }
+.slider output { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 14px; color: var(--accent); }
+input[type=range] { width: 100%; accent-color: var(--accent); }
+.checks label { display: flex; gap: 8px; align-items: center; cursor: pointer; }
+input[type=checkbox] { accent-color: var(--accent); width: 16px; height: 16px; }
+select, input[type=text], input[type=number] { font: inherit; font-size: 13.5px; padding: 5px 7px; border: 1px solid var(--line); border-radius: 6px; background: var(--board); color: var(--ink); max-width: 100%; }
+textarea { font: inherit; width: 100%; min-height: 64px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--board); color: var(--ink); resize: vertical; }
+
+table.t { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 14px; }
+.t th, .t td { padding: 6px 8px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.t th:first-child, .t td:first-child { text-align: left; padding-left: 0; }
+.t thead th { font-family: var(--font-mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 400; }
+.t td { font-family: var(--font-mono); }
+.t td:first-child { font-family: var(--font-body); font-weight: 700; }
+.t tr:last-child td { border-bottom: 0; }
+.t td.l, .t th.l { text-align: left; }
+.t th.sortable { cursor: pointer; user-select: none; }
+.t th.sortable:hover { color: var(--accent); }
+.tablewrap { overflow-x: auto; }
+.tablewrap.tall { max-height: 340px; overflow-y: auto; }
+.tablewrap.tall thead th { position: sticky; top: 0; background: var(--board); }
+.t.wrapcells td, .t.wrapcells th { white-space: normal; }
+.t.wrapcells td { font-family: var(--font-body); font-weight: 400; text-align: left; vertical-align: top; }
+.t.wrapcells td:first-child { font-weight: 700; }
+.t.wrapcells th { text-align: left; }
+.t.wrapcells td.n, .t.wrapcells th.n { text-align: right; font-family: var(--font-mono); }
+
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+.kpi { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; min-width: 0; }
+.kpi .k { font-size: 12.5px; color: var(--muted); }
+.kpi .v { font-family: var(--font-display); font-weight: 700; font-size: 24px; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.kpi .s { font-family: var(--font-mono); font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.formula { font-family: var(--font-mono); font-size: 13.5px; background: var(--board); border: 1px solid var(--line); border-radius: 6px; padding: 7px 10px; overflow-x: auto; white-space: nowrap; }
+.board .formula { background: var(--surface); }
+.msg { font-size: 14px; background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--curve); border-radius: 6px; padding: 8px 12px; }
+.badge { font-family: var(--font-mono); font-size: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 3px 12px; align-self: flex-start; }
+.badge b.ty { color: var(--coinA); } .badge b.ga { color: var(--coinB); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--muted); padding: 2px 4px 0; }
+.legend span { display: inline-flex; align-items: center; gap: 7px; }
+.sw { width: 14px; height: 10px; border-radius: 2px; background: var(--accent); display: inline-block; }
+.sw.curve { height: 0; border-top: 2px solid var(--curve); border-radius: 0; background: none; }
+.sw.dash { height: 0; border-top: 2px dashed var(--muted); border-radius: 0; background: none; }
+.sw.h0 { background: var(--h0); border: 1px solid var(--line); } .sw.h1 { background: var(--h1); } .sw.h2 { background: var(--h2); } .sw.h3 { background: var(--h3); }
+
+svg { display: block; width: 100%; height: auto; }
+svg text { font-family: var(--font-mono); font-size: 11px; fill: var(--muted); }
+svg text.ink { fill: var(--ink); }
+svg .gl { stroke: var(--grid); stroke-width: 1; }
+svg .ax { stroke: var(--muted); stroke-width: 1; fill: none; }
+svg .bar { fill: var(--accent); }
+svg .bar2 { fill: color-mix(in srgb, var(--accent) 55%, transparent); }
+svg .ln { stroke: var(--curve); stroke-width: 2; fill: none; }
+svg .ln2 { stroke: var(--accent); stroke-width: 2; fill: none; }
+svg .ln3 { stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 4 3; fill: none; }
+svg .pt { fill: var(--accent); }
+svg .pt2 { fill: var(--surface); stroke: var(--curve); stroke-width: 1.8; }
+svg .area { fill: color-mix(in srgb, var(--accent) 25%, transparent); }
+svg .area2 { fill: color-mix(in srgb, var(--curve) 30%, transparent); }
+svg .c0 { fill: var(--h0); } svg .c1 { fill: var(--h1); } svg .c2 { fill: var(--h2); } svg .c3 { fill: var(--h3); }
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { font-family: var(--font-mono); font-size: 12.5px; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; cursor: grab; user-select: none; }
+.chip.sel { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 15%, var(--surface)); }
+.drop { border: 1.5px dashed var(--line); border-radius: 6px; padding: 6px 10px; min-height: 34px; color: var(--muted); font-family: var(--font-body); cursor: pointer; }
+.drop.over { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.drop.full { border-style: solid; color: var(--ink); font-weight: 700; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+.card h3 { font-family: var(--font-display); font-size: 16.5px; margin: 0 0 4px; }
+.card p { margin: 0; font-size: 14px; color: var(--muted); }
+.card .big { font-family: var(--font-display); font-weight: 700; font-size: 26px; color: var(--accent); }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+.note { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; min-width: 0; }
+.note h2, .try h2 { font-family: var(--font-display); font-size: 19px; margin: 0 0 6px; text-wrap: balance; }
+.note p { margin: 0 0 8px; }
+.prompt { display: flex; flex-direction: column; gap: 4px; }
+.prompt label { font-weight: 700; font-size: 14px; }
+.try { background: transparent; border: 1px dashed var(--line); border-radius: 12px; padding: 16px 18px; }
+.try ol { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; max-width: 84ch; }
+.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.pos { color: var(--coinA); font-weight: 600; } .neg { color: var(--curve); }
+.sim { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 14px; }
+@media (prefers-reduced-motion: reduce) { button { transition: none; } }
+</style>
+</head><body>
+<div class="wrap">
+  <header>
+    <span class="eyebrow">Polson–Sokolov Lab · Case study</span>
+    <h1>The OkCupid Hack</h1>
+    <p class="lead">In 2014 Wired told the story of Chris McKinlay, a statistician who scraped about 20,000 profiles, clustered them with K modes, tuned his own profile to two target clusters, drew several hundred views a day and, after 87 first dates, met his partner on the 88th. Six panels rebuild the statistics behind the story: the match score, clusters, Poisson counts, funnels, the geometric distribution, optimal stopping and logistic regression.</p>
+    <a class="back" href="index.html">← All labs</a>
+    <p class="src">All data in this lab are simulated to match the shape of the story (seed 41000). They are not McKinlay's data. Facts about the article are as widely reported (UCLA Newsroom, NPR, Time, ABC); see Poulsen, K. (2014), <i>How a math genius hacked OkCupid to find true love</i>, Wired.</p>
+  </header>
+
+  <nav class="tabs" id="tabs" aria-label="Lab panels">
+    <button data-p="1" aria-pressed="true">1. Match calculator</button>
+    <button data-p="2" aria-pressed="false">2. K modes</button>
+    <button data-p="3" aria-pressed="false">3. Ten thousand hits</button>
+    <button data-p="4" aria-pressed="false">4. Date catalogue</button>
+    <button data-p="5" aria-pressed="false">5. Logistic regression</button>
+    <button data-p="6" aria-pressed="false">6. Catalogue, 2026, people</button>
+  </nav>
+
+  <!-- PANEL 1 -->
+  <section id="p1" class="stack" aria-label="Match calculator">
+    <main class="grid">
+      <div class="board">
+        <p class="cap">Five questions: importance and acceptability on each side</p>
+        <div class="tablewrap"><table class="t" id="mtab"></table></div>
+        <div class="kpis" id="m_kpis"></div>
+        <div class="formula" id="m_formula"></div>
+        <div id="m_msg"></div>
+        <p class="cap">How the penalty and the binomial error shrink with n (satisfaction ratios held fixed)</p>
+        <div class="tablewrap"><table class="t" id="m_ntab"></table></div>
+      </div>
+      <aside class="panel">
+        <div class="group">
+          <span class="label">Questions in common</span>
+          <div class="slider"><div class="top"><label for="m_n">n</label><output id="m_nout"></output></div><input id="m_n" type="range" min="5" max="500" step="1" value="5"></div>
+          <p class="hint">The satisfaction ratios stay as set in the table. Only n changes, so you see the penalty 1/n and the error of a proportion shrink.</p>
+        </div>
+        <div class="group">
+          <span class="label">Game the weights</span>
+          <div class="btns one"><button id="m_game" class="primary">Move his importance onto agreeing questions</button></div>
+          <div class="btns"><button id="m_hard">Harder example</button><button id="m_reset">Worked example</button></div>
+          <p class="hint">Answers stay fixed. Only the importance he assigns changes: mandatory where she is acceptable, irrelevant where she is not.</p>
+        </div>
+        <div class="group">
+          <span class="label">Both must be happy</span>
+          <p class="hint" id="m_geo"></p>
+        </div>
+      </aside>
+    </main>
+    <section class="try">
+      <h2>Try this in class</h2>
+      <ol>
+        <li>Why a geometric mean rather than an arithmetic mean? Set one side to zero satisfaction and compare the two columns.</li>
+        <li>Compare 1/n with the binomial error at n = 5, 50 and 500. Is 1/n too generous or too harsh for small n?</li>
+        <li>Why does answering many questions raise your best matches even if your answers do not change?</li>
+        <li>After gaming the weights, what does the match percentage still tell a partner? This is Goodhart's law: a statistic the measured party can manipulate.</li>
+      </ol>
+    </section>
+  </section>
+
+  <!-- PANEL 2 -->
+  <section id="p2" class="stack" hidden aria-label="K modes">
+    <main class="grid">
+      <div class="board">
+        <p class="cap">Elbow: mismatches per profile against K</p>
+        <div id="k_elbow"></div>
+        <div class="legend"><span><i class="sw"></i>This browser run (best of restarts)</span><span><i class="sw curve"></i>Reference markers from the instructor's run on all 20,000 profiles: K = 1: 30.3, K = 6: 16.9, K = 7: 15.0, K = 8 onward: 15.0</span></div>
+        <p class="cap" id="k_hcap">Heat map of cluster modes</p>
+        <div id="k_heat"></div>
+        <div class="legend"><span>Answer:</span><span><i class="sw h0"></i>0</span><span><i class="sw h1"></i>1</span><span><i class="sw h2"></i>2</span><span><i class="sw h3"></i>3</span><span>Columns are questions q1 to q50, rows are clusters.</span></div>
+        <p class="cap">Confusion table against the hidden true_cluster (name your clusters in the first column)</p>
+        <div class="tablewrap"><table class="t" id="k_conf"></table></div>
+        <p class="hint" id="k_purity"></p>
+      </div>
+      <aside class="panel">
+        <div class="group">
+          <span class="label">K modes</span>
+          <div class="slider"><div class="top"><label for="k_k">Clusters K</label><output id="k_kout"></output></div><input id="k_k" type="range" min="1" max="12" step="1" value="7"></div>
+          <div class="slider"><div class="top"><label for="k_r">Random restarts</label><output id="k_rout"></output></div><input id="k_r" type="range" min="1" max="6" step="1" value="5"></div>
+          <div class="checks"><label><input type="checkbox" id="k_full"> Full data (20,000 profiles, slower)</label></div>
+          <div class="btns"><button id="k_all" class="primary">Run K = 1 to 12</button><button id="k_seed">New random seed</button></div>
+          <p class="hint" id="k_status"></p>
+        </div>
+        <div class="group">
+          <span class="label">Pick two clusters</span>
+          <div class="field"><label for="k_ty">Typical</label> <select id="k_ty"></select></div>
+          <div class="field"><label for="k_ga">Gamer</label> <select id="k_ga"></select></div>
+          <p class="hint">McKinlay targeted two clusters. Your choice is labelled Typical and Gamer in panels 4 and 6.</p>
+        </div>
+        <div class="group">
+          <span class="label">How it works</span>
+          <p class="hint">Distance is the number of mismatched answers (Hamming). Each step assigns every profile to its nearest mode, then resets each mode to the most common answer, question by question. Starts are spread out (k-modes++: each new start is a profile drawn far from the modes so far), but they can still land in different local optima, so the best of several restarts is kept.</p>
+        </div>
+      </aside>
+    </main>
+    <section class="try">
+      <h2>Try this in class</h2>
+      <ol>
+        <li>Slide K from 1 to 12 and find the elbow. What does the cost do after it?</li>
+        <li>Set restarts to 1 and press New random seed a few times at K = 7. Do the clusters change? Why does the algorithm find only a local optimum?</li>
+        <li>At K = 7 read the confusion table. What fraction of profiles is assigned correctly, and why is this a luxury you never have with real data?</li>
+        <li>Name each cluster from its modal answers, as McKinlay did, then take the names to panel 6.</li>
+      </ol>
+    </section>
+  </section>
+
+  <!-- PANEL 3 -->
+  <section id="p3" class="stack" hidden aria-label="Ten thousand hits">
+    <main class="grid">
+      <div class="board">
+        <div id="h_scen"></div>
+        <p class="cap">Daily profile hits</p>
+        <div id="h_bars"></div>
+        <div class="legend"><span><i class="sw"></i>Hits per day</span><span><i class="sw dash"></i>Mean</span><span><i class="sw curve"></i>Mean with 95% interval for λ</span></div>
+        <div class="kpis" id="h_kpis"></div>
+        <p class="cap">Histogram of daily counts with the Poisson pmf</p>
+        <div id="h_hist"></div>
+        <div class="legend"><span><i class="sw"></i>Observed days per bin</span><span><i class="sw curve"></i>Poisson(λ̂) expected</span></div>
+        <p class="cap">The funnel: hits to messages to first dates to second dates to the one</p>
+        <div id="h_fun"></div>
+        <p class="hint">Bar length is on a log scale. Standard errors are binomial, √(p(1−p)/n) with n the previous stage. Messages are the reported figure of over 1,000.</p>
+      </div>
+      <aside class="panel">
+        <div class="group">
+          <span class="label">An ordinary user</span>
+          <div class="slider"><div class="top"><label for="h_u">Hits per day</label><output id="h_uout"></output></div><input id="h_u" type="range" min="1" max="50" step="1" value="5"></div>
+          <div class="sim" id="h_days"></div>
+          <p class="hint">At the same conversion rate from hits to first dates, how long until 88 dates?</p>
+        </div>
+        <div class="group">
+          <span class="label">Poisson check</span>
+          <p class="hint" id="h_disp"></p>
+        </div>
+        <div class="group">
+          <span class="label">Scenario from panel 6</span>
+          <p class="hint">The views per day slider in panel 6 rescales this panel. It is in the "Catalogue, 2026, people" tab.</p>
+        </div>
+      </aside>
+    </main>
+    <section class="try">
+      <h2>Try this in class</h2>
+      <ol>
+        <li>Is Poisson reasonable? Compare the sample mean with the sample variance.</li>
+        <li>Estimate the conversion rate from hits to first dates and give its standard error. Express it as one date per how many hits.</li>
+        <li>Set the ordinary user to 5 hits a day. What did the hack really buy, better matches or more volume?</li>
+        <li>Go to panel 6, raise views per day to 300, and return here. Which conclusions change?</li>
+      </ol>
+    </section>
+  </section>
+
+  <!-- PANEL 4 -->
+  <section id="p4" class="stack" hidden aria-label="The date catalogue">
+    <div class="board">
+      <div id="c_badge"></div>
+      <div class="field" style="flex-wrap:wrap;gap:12px;justify-content:flex-start">
+        <span><label for="c_venue">Venue </label><select id="c_venue"></select></span>
+        <span><label for="c_cl">Cluster </label><select id="c_cl"></select></span>
+        <span class="hint">Click a column heading to sort.</span>
+      </div>
+      <div class="tablewrap tall"><table class="t" id="c_tab"></table></div>
+      <div class="kpis" id="c_kpis"></div>
+      <p class="cap">Second date rate by venue and by cluster (all 88 dates)</p>
+      <div class="tablewrap"><table class="t" id="c_rates"></table></div>
+      <p class="hint">With only four second dates in 88, how far can you trust any difference between rows?</p>
+    </div>
+
+    <main class="grid">
+      <div class="board">
+        <p class="cap">Geometric and Bayes: posterior for the chance p that a date is the one</p>
+        <div id="b_chart"></div>
+        <div class="kpis" id="b_kpis"></div>
+        <div class="formula" id="b_formula"></div>
+      </div>
+      <aside class="panel">
+        <div class="group">
+          <span class="label">Prior Beta(a, b)</span>
+          <div class="slider"><div class="top"><label for="b_a">a</label><output id="b_aout"></output></div><input id="b_a" type="range" min="0.5" max="10" step="0.5" value="1"></div>
+          <div class="slider"><div class="top"><label for="b_b">b</label><output id="b_bout"></output></div><input id="b_b" type="range" min="0.5" max="100" step="0.5" value="1"></div>
+          <p class="hint">One success and 87 failures update Beta(a, b) to Beta(a + 1, b + 87).</p>
+        </div>
+        <div class="group">
+          <span class="label">Dates needed</span>
+          <div class="slider"><div class="top"><label for="b_p">p = 1 in N</label><output id="b_pout"></output></div><input id="b_p" type="range" min="20" max="500" step="1" value="88"></div>
+          <div class="slider"><div class="top"><label for="b_q">Chance of success q</label><output id="b_qout"></output></div><input id="b_q" type="range" min="0.5" max="0.99" step="0.01" value="0.9"></div>
+          <div class="sim" id="b_need"></div>
+        </div>
+      </aside>
+    </main>
+
+    <main class="grid">
+      <div class="board">
+        <p class="cap">Secretary problem: look at r dates, then take the first one better than all so far</p>
+        <div id="s_chart"></div>
+        <div class="legend"><span><i class="sw"></i>Simulated success rate</span><span><i class="sw curve"></i>Exact value</span><span><i class="sw dash"></i>r = N/e</span></div>
+      </div>
+      <aside class="panel">
+        <div class="group">
+          <span class="label">Simulator</span>
+          <div class="slider"><div class="top"><label for="s_n">Candidates N</label><output id="s_nout"></output></div><input id="s_n" type="range" min="10" max="200" step="1" value="88"></div>
+          <div class="field"><label for="s_t">Trials per r</label><select id="s_t"><option>1000</option><option selected>5000</option><option>20000</option></select></div>
+          <div class="btns one"><button id="s_run" class="primary">Run the simulation again</button></div>
+          <div class="sim" id="s_out"></div>
+        </div>
+      </aside>
+    </main>
+    <section class="try">
+      <h2>Try this in class</h2>
+      <ol>
+        <li>Why is a single success on date 88 a fragile basis for an estimate? Change the prior and watch the interval.</li>
+        <li>At p = 1 in 88, how many dates give a 90% chance of meeting the one? Move q to 0.99.</li>
+        <li>For N = 88, how many dates are the look phase? Does McKinlay's story fit the rule?</li>
+      </ol>
+    </section>
+  </section>
+
+  <!-- PANEL 5 -->
+  <section id="p5" class="stack" hidden aria-label="Logistic regression">
+    <main class="grid">
+      <div class="board">
+        <div id="l_badge"></div>
+        <p class="cap" id="l_cap">Predicted chance of a second date</p>
+        <div id="l_chart"></div>
+        <div class="legend"><span><i class="sw curve"></i>Fitted probability, other predictors at their means</span><span><i class="sw"></i>95% band (delta method)</span><span>Dots: dates, with second dates at 1</span></div>
+        <p class="cap">Fitted model: logit P(second date) = β0 + β1 match_pct + β2 msgs_before + β3 minutes</p>
+        <div class="tablewrap"><table class="t" id="l_tab"></table></div>
+        <p class="hint" id="l_note"></p>
+      </div>
+      <aside class="panel">
+        <div class="group">
+          <span class="label">Plot</span>
+          <div class="field"><label for="l_x">x axis</label><select id="l_x"><option value="2">match_pct</option><option value="3">msgs_before</option><option value="4">minutes</option></select></div>
+          <div class="checks"><label><input type="checkbox" id="l_rr"> Restriction of range: axis from 0 to 100</label></div>
+          <div class="checks"><label><input type="checkbox" id="l_d88" checked> Include date 88 (the spark)</label></div>
+          <p class="hint">Every date in the catalogue already had a match of at least 80%. With the toggle on, the catalogue is squeezed into 80 to 99 and the curve outside is extrapolation.</p>
+        </div>
+        <div class="group">
+          <span class="label">Fit</span>
+          <p class="hint">Iteratively reweighted least squares (IRLS), computed in your browser on the 88 rows of the catalogue.</p>
+        </div>
+      </aside>
+    </main>
+    <section class="note">
+      <h2>Prompts (free text, not graded)</h2>
+      <div class="stack">
+        <div class="prompt"><label for="l_p1">Prediction versus inference: what would each need from the data?</label><textarea id="l_p1"></textarea></div>
+        <div class="prompt"><label for="l_p2">Is minutes together a cause of a second date or a consequence of liking someone? Which way does the arrow run?</label><textarea id="l_p2"></textarea></div>
+        <div class="prompt"><label for="l_p3">The spark happened once. Why can no model predict it, and why is the match score a screening device, not a forecast?</label><textarea id="l_p3"></textarea></div>
+        <div class="prompt"><label for="l_p4">What would an experiment look like that could learn whether match percentage matters?</label><textarea id="l_p4"></textarea></div>
+      </div>
+    </section>
+  </section>
+
+  <!-- PANEL 6 -->
+  <section id="p6" class="stack" hidden aria-label="McKinlay's catalogue, 2026 and the human side">
+    <div class="board">
+      <div id="x_badge"></div>
+      <p class="cap">Table 1. The seven clusters, as reported. Drag your own K modes cluster names into the empty rows (or click a name, then a row).</p>
+      <div class="chips" id="x_chips"></div>
+      <div class="tablewrap"><table class="t wrapcells" id="x_clusters"></table></div>
+      <p class="cap">Table 2. The summer of 2012 as a funnel</p>
+      <div class="tablewrap"><table class="t wrapcells" id="x_funnel"></table></div>
+    </div>
+
+    <main class="grid">
+      <div class="board">
+        <p class="cap">Views per day, 100 to 300, rescales panel 3</p>
+        <p style="margin:0">Press reports imply 20,000 to 30,000 views over the summer, not the conservative 10,000 in the data. At the setting below, panel 3 shows a Poisson sample with that daily mean, and the funnel and the ordinary user days follow.</p>
+        <div class="sim" id="x_views"></div>
+      </div>
+      <aside class="panel">
+        <div class="group">
+          <span class="label">Views per day</span>
+          <div class="slider"><div class="top"><label for="x_v">Mean views per day</label><output id="x_vout"></output></div><input id="x_v" type="range" min="100" max="300" step="5" value="110"></div>
+          <div class="btns one"><button id="x_vreset">Use the catalogue data (about 110 a day)</button></div>
+        </div>
+      </aside>
+    </main>
+
+    <main class="grid">
+      <div class="board">
+        <p class="cap">2026: an AI matchmaker against 88 coffee dates</p>
+        <div class="kpis" id="x_ai"></div>
+        <div class="formula">weeks = ⌈ log 0.1 / ( m · log(1 − p) ) ⌉</div>
+        <div id="x_aibar"></div>
+        <p class="hint">Each curated introduction is "the one" with probability p, independently. Compare the number of introductions with the 88 first dates of 2012 and the 202 dates a 90% chance needs at p = 1/88 (panel 4).</p>
+      </div>
+      <aside class="panel">
+        <div class="group">
+          <span class="label">Matchmaker</span>
+          <div class="slider"><div class="top"><label for="x_m">Introductions per week m</label><output id="x_mout"></output></div><input id="x_m" type="range" min="1" max="10" step="1" value="3"></div>
+          <div class="slider"><div class="top"><label for="x_pp">Success chance p each</label><output id="x_ppout"></output></div><input id="x_pp" type="range" min="0.005" max="0.1" step="0.005" value="0.02"></div>
+        </div>
+      </aside>
+    </main>
+
+    <section aria-label="Context for 2026">
+      <p class="cap" style="margin-bottom:8px">Context for 2026, as in the handout</p>
+      <div class="cards">
+        <div class="card"><h3>Tinder, AI Chemistry</h3><p>Tinder began testing an AI "Chemistry" feature in March 2026.</p></div>
+        <div class="card"><h3>Hinge, AI discovery</h3><p>Hinge reports that its AI discovery algorithm lifted matches and contact exchanges by 15%.</p></div>
+        <div class="card"><h3>Match Group and AI agents</h3><p>Match Group does not want AI agents taking over profile functions, even on behalf of real people, and has put guardrails in place on Tinder and Hinge.</p></div>
+        <div class="card"><h3>Paying users</h3><p><span class="big">13.3 million</span><br>Paying users at the end of Q2 2026, down 6% on the year.</p></div>
+        <div class="card"><h3>What singles want</h3><p>A Match Group survey of about 1,000 singles aged 18 to 39 found they want AI as a tool, to remove friction, rather than as a partner.</p></div>
+      </div>
+      <p class="hint" style="margin-top:8px">Sources given in the handout: Axios (2026), Match Group says singles want AI help, June 18, 2026; Fortune (2026), Dating apps are rethinking the swipe, August 14, 2026.</p>
+    </section>
+
+    <section class="note">
+      <h2>Discussion prompts (free text, not graded)</h2>
+      <div class="stack">
+        <div class="prompt"><label for="d1">The other 87 dates and consent. Each was a person who did not know she had been sorted into a cluster. Was anyone harmed?</label><textarea id="d1"></textarea></div>
+        <div class="prompt"><label for="d2">Fatigue and the paradox of choice. Where is the point of diminishing returns, and how would you measure it?</label><textarea id="d2"></textarea></div>
+        <div class="prompt"><label for="d3">What was the spark? No variable in the catalogue predicted date 88.</label><textarea id="d3"></textarea></div>
+        <div class="prompt"><label for="d4">Is ranking partners dehumanizing, or just honest about what everyone does in their head?</label><textarea id="d4"></textarea></div>
+        <div class="prompt"><label for="d5">Being real versus optimizing. Where is the line between presenting yourself well and misrepresenting yourself?</label><textarea id="d5"></textarea></div>
+        <div class="prompt"><label for="d6">Search versus commitment. Optimal stopping tells you when to stop looking. What do you do after you stop?</label><textarea id="d6"></textarea></div>
+      </div>
+    </section>
+  </section>
+
+  <section class="notes">
+    <div class="note"><h2>What this lab shows</h2><p>Geometric versus arithmetic means, margin of error and sample size, clustering of categorical data, Poisson counts, binomial funnels, the geometric distribution with a Beta prior, optimal stopping, logistic regression, selection and restriction of range, Goodhart's law and the ethics of scraping.</p></div>
+    <div class="note"><h2>About the data</h2><p>The 20,000 profiles are seven latent modal answer vectors, each answer equal to its cluster mode with probability 0.6 and uniform otherwise. Hits are Poisson with mean 10,000/90. Second dates follow a logistic model with a low intercept; date 88 has a spark. Facts about the article are as widely reported; they are not new claims.</p></div>
+  </section>
+</div>
+
+<script src="okcupid-data.js"></script>
+<script>
+(() => {
+'use strict';
+const D = window.OKC_DATA;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const pc = (x, d = 0) => (x * 100).toFixed(d) + '%';
+const f = (x, d = 3) => x.toFixed(d);
+const tick = () => new Promise(r => setTimeout(r, 0));
+function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const LG = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, 0.1208650973866179e-2, -0.5395239384953e-5];
+function lgam(x) { let y = x, t = x + 5.5; t -= (x + 0.5) * Math.log(t); let s = 1.000000000190015; for (let j = 0; j < 6; j++) s += LG[j] / ++y; return -t + Math.log(2.5066282746310005 * s / x); }
+function erf(x) { const s = x < 0 ? -1 : 1; x = Math.abs(x); const t = 1 / (1 + 0.3275911 * x); const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x); return s * y; }
+const ncdf = z => 0.5 * (1 + erf(z / Math.SQRT2));
+
+/* ---------- SVG helpers ---------- */
+function ticks(a, b, n = 5) {
+  const raw = (b - a) / n, mag = Math.pow(10, Math.floor(Math.log10(raw))), fr = raw / mag;
+  const st = (fr < 1.5 ? 1 : fr < 3 ? 2 : fr < 7 ? 5 : 10) * mag, out = [];
+  for (let v = Math.ceil(a / st - 1e-9) * st; v <= b + 1e-9; v += st) out.push(+v.toPrecision(10));
+  return out;
+}
+const tl = v => String(+v.toPrecision(6));
+function frame(o) {
+  const W = o.W, H = o.H, l = o.l || 48, r = o.r || 14, t = o.t || 10, b = o.b || 40;
+  const sx = v => l + (v - o.x[0]) / (o.x[1] - o.x[0]) * (W - l - r);
+  const sy = v => H - b - (v - o.y[0]) / (o.y[1] - o.y[0]) * (H - t - b);
+  let s = '';
+  for (const v of (o.yt || ticks(o.y[0], o.y[1]))) s += `<line class="gl" x1="${l}" x2="${W - r}" y1="${sy(v)}" y2="${sy(v)}"/><text x="${l - 6}" y="${sy(v) + 4}" text-anchor="end">${tl(v)}</text>`;
+  for (const v of (o.xt || ticks(o.x[0], o.x[1]))) s += `<text x="${sx(v)}" y="${H - b + 15}" text-anchor="middle">${tl(v)}</text><line class="ax" x1="${sx(v)}" x2="${sx(v)}" y1="${H - b}" y2="${H - b + 4}"/>`;
+  s += `<path class="ax" d="M${l} ${t}V${H - b}H${W - r}"/>`;
+  if (o.xl) s += `<text class="ink" x="${(l + W - r) / 2}" y="${H - 4}" text-anchor="middle">${esc(o.xl)}</text>`;
+  if (o.yl) s += `<text class="ink" transform="translate(12 ${(t + H - b) / 2}) rotate(-90)" text-anchor="middle">${esc(o.yl)}</text>`;
+  return { sx, sy, s, l, r, t, b, W, H };
+}
+const svg = (W, H, inner, label) => `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}">${inner}</svg>`;
+const path = (pts, sx, sy) => pts.map((p, i) => (i ? 'L' : 'M') + sx(p[0]).toFixed(1) + ' ' + sy(p[1]).toFixed(1)).join('');
+
+/* ---------- shared state ---------- */
+const S = { typ: 0, gam: 1, views: null, names: {}, kres: {}, K: 7 };
+const DATES = D.dates.map(r => ({ no: r[0], cluster: r[1], match: r[2], msgs: r[3], mins: r[4], venue: r[5], second: r[6], spark: r[7] }));
+const HITS0 = D.hits;
+const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
+const vari = a => { const m = mean(a); return a.reduce((x, y) => x + (y - m) * (y - m), 0) / (a.length - 1); };
+function badgeHTML() {
+  const r = S.kres[S.K];
+  if (!r) return `<span class="badge">Typical and Gamer: pick two clusters in panel 2 (K modes)</span>`;
+  const lab = j => `C${j + 1}` + (nm(j) ? ` ${esc(nm(j))}` : '') + ` (${r.sz[j]} profiles)`;
+  return `<span class="badge">K = ${S.K} · <b class="ty">Typical</b> = ${lab(S.typ)} · <b class="ga">Gamer</b> = ${lab(S.gam)}</span>`;
+}
+const nm = j => S.names[S.K + ':' + j] || '';
+
+/* ================= PANEL 1: match calculator ================= */
+const IMP = [['irrelevant', 0], ['a little', 1], ['somewhat', 10], ['very', 50], ['mandatory', 250]];
+const EX = [
+  { q: 'Tattoos ok?', hi: 1, hok: 1, ai: 2, aok: 1 },
+  { q: 'Want kids?', hi: 3, hok: 1, ai: 3, aok: 1 },
+  { q: 'Dogs or cats?', hi: 2, hok: 0, ai: 1, aok: 1 },
+  { q: 'Smoke?', hi: 4, hok: 1, ai: 3, aok: 1 },
+  { q: 'Travel often?', hi: 2, hok: 1, ai: 0, aok: 0 }
+];
+const HARD = [
+  { q: 'Tattoos ok?', hi: 4, hok: 0, ai: 2, aok: 1 },
+  { q: 'Want kids?', hi: 3, hok: 1, ai: 3, aok: 1 },
+  { q: 'Dogs or cats?', hi: 3, hok: 0, ai: 1, aok: 1 },
+  { q: 'Smoke?', hi: 1, hok: 1, ai: 3, aok: 1 },
+  { q: 'Travel often?', hi: 2, hok: 0, ai: 0, aok: 0 }
+];
+let M = EX.map(r => ({ ...r })), mPrev = null;
+function mCalc() {
+  const wa = M.map(r => IMP[r.hi][1]), wb = M.map(r => IMP[r.ai][1]);
+  const sa = wa.reduce((a, w, i) => a + w * M[i].hok, 0), da = wa.reduce((a, w) => a + w, 0);
+  const sb = wb.reduce((a, w, i) => a + w * M[i].aok, 0), db = wb.reduce((a, w) => a + w, 0);
+  const sA = da ? sa / da : 0, sB = db ? sb / db : 0, g = Math.sqrt(sA * sB);
+  return { sa, da, sb, db, sA, sB, g, am: (sA + sB) / 2 };
+}
+const impSel = (i, key, v) => `<select data-i="${i}" data-k="${key}" aria-label="${key} importance row ${i + 1}">${IMP.map((o, k) => `<option value="${k}"${k === v ? ' selected' : ''}>${o[0]} (${o[1]})</option>`).join('')}</select>`;
+function mTable() {
+  $('mtab').innerHTML = `<thead><tr><th>Question</th><th class="l">His importance</th><th class="l">She is acceptable to him</th><th class="l">Her importance</th><th class="l">He is acceptable to her</th></tr></thead><tbody>` +
+    M.map((r, i) => `<tr><td>${esc(r.q)}</td><td class="l">${impSel(i, 'hi', r.hi)}</td><td class="l"><label><input type="checkbox" data-i="${i}" data-k="hok"${r.hok ? ' checked' : ''}> yes</label></td><td class="l">${impSel(i, 'ai', r.ai)}</td><td class="l"><label><input type="checkbox" data-i="${i}" data-k="aok"${r.aok ? ' checked' : ''}> yes</label></td></tr>`).join('') + '</tbody>';
+}
+function mRender() {
+  const c = mCalc(), n = +$('m_n').value, pen = 1 / n, rep = c.g - pen;
+  $('m_nout').textContent = n;
+  $('m_kpis').innerHTML =
+    kpi('s_A (his satisfaction)', f(c.sA), `${c.sa} / ${c.da}`) + kpi('s_B (her satisfaction)', f(c.sB), `${c.sb} / ${c.db}`) +
+    kpi('Arithmetic mean', f(c.am), '(s_A + s_B) / 2') + kpi('Geometric mean', f(c.g), '√(s_A s_B)') +
+    kpi('Reported match', pc(Math.max(0, rep)), `√(s_A s_B) − 1/n, n = ${n}`);
+  $('m_formula').textContent = `M = √(${f(c.sA)} × ${f(c.sB)}) − 1/${n} = ${f(c.g)} − ${f(pen)} = ${f(rep)}`;
+  const rows = [5, 50, 500, n].filter((v, i, a) => a.indexOf(v) === i);
+  $('m_ntab').innerHTML = `<thead><tr><th>n</th><th>1/n</th><th>Binomial SE √(p(1−p)/n), p = geometric mean</th><th>Reported match</th></tr></thead><tbody>` +
+    rows.map(k => `<tr><td>${k}${k === n ? ' (slider)' : ''}</td><td>${f(1 / k)}</td><td>${f(Math.sqrt(c.g * (1 - c.g) / k))}</td><td>${pc(Math.max(0, c.g - 1 / k), 1)}</td></tr>`).join('') + '</tbody>';
+  $('m_geo').textContent = 'If s_A = 1 and s_B = 0.1, the arithmetic mean is 0.55 but the geometric mean is 0.316. The geometric mean is dragged down by the unhappy side, which is what "both people must be happy" requires.';
+  $('m_msg').innerHTML = mPrev !== null ? `<div class="msg">Gaming the weights: the reported match went from ${pc(Math.max(0, mPrev.rep), 1)} to ${pc(Math.max(0, rep), 1)}, and s_A from ${f(mPrev.sA)} to ${f(c.sA)}. His answers did not change. Only the importance he claims did.</div>` : '';
+}
+function kpi(k, v, s) { return `<div class="kpi"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`; }
+$('mtab').addEventListener('change', e => {
+  const t = e.target, i = +t.dataset.i, k = t.dataset.k; if (k === undefined) return;
+  M[i][k] = t.type === 'checkbox' ? (t.checked ? 1 : 0) : +t.value; mPrev = null; mRender();
+});
+$('m_n').addEventListener('input', mRender);
+$('m_game').addEventListener('click', () => {
+  const c = mCalc(); mPrev = { sA: c.sA, rep: c.g - 1 / +$('m_n').value };
+  M.forEach(r => { r.hi = r.hok ? 4 : 0; });
+  mTable(); mRender();
+});
+$('m_hard').addEventListener('click', () => { M = HARD.map(r => ({ ...r })); mPrev = null; mTable(); mRender(); });
+$('m_reset').addEventListener('click', () => { M = EX.map(r => ({ ...r })); mPrev = null; $('m_n').value = 5; mTable(); mRender(); });
+
+/* ================= PANEL 2: K modes ================= */
+const NQ = 50;
+const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+const LUT = new Uint8Array(128); for (let i = 0; i < 64; i++) LUT[B64.charCodeAt(i)] = i;
+const NALL = D.profiles.length / 18;
+const XALL = new Uint8Array(NALL * NQ), TALL = new Uint8Array(NALL);
+(function decode() {
+  const s = D.profiles;
+  for (let p = 0; p < NALL; p++) {
+    const o = p * 18; let q = 0;
+    for (let i = 0; i < 17; i++) { const v = LUT[s.charCodeAt(o + i)]; for (const sh of [4, 2, 0]) { if (q < NQ) XALL[p * NQ + q] = (v >> sh) & 3; q++; } }
+    TALL[p] = LUT[s.charCodeAt(o + 17)];
+  }
+})();
+let DATA = null, runToken = 0, seed = 41000;
+function buildData() {
+  if ($('k_full').checked) { DATA = { X: XALL, T: TALL, n: NALL }; return; }
+  const n = 5000, rng = mulberry32(7), idx = Array.from({ length: NALL }, (_, i) => i);
+  for (let i = 0; i < n; i++) { const j = i + ((rng() * (NALL - i)) | 0); const t = idx[i]; idx[i] = idx[j]; idx[j] = t; }
+  const X = new Uint8Array(n * NQ), T = new Uint8Array(n);
+  for (let i = 0; i < n; i++) { X.set(XALL.subarray(idx[i] * NQ, idx[i] * NQ + NQ), i * NQ); T[i] = TALL[idx[i]]; }
+  DATA = { X, T, n };
+}
+function kmodes(X, n, k, rng) {
+  // k-modes++ start: each new mode is a profile drawn with probability proportional to its squared distance to the nearest mode so far
+  const C = new Uint8Array(k * NQ), dmin = new Float64Array(n).fill(Infinity);
+  for (let j = 0, r = (rng() * n) | 0; j < k; j++) {
+    C.set(X.subarray(r * NQ, r * NQ + NQ), j * NQ);
+    let tot = 0;
+    for (let i = 0; i < n; i++) { let d = 0; for (let q = 0; q < NQ; q++) if (X[i * NQ + q] !== C[j * NQ + q]) d++; if (d * d < dmin[i]) dmin[i] = d * d; tot += dmin[i]; }
+    let u = rng() * tot; r = n - 1;
+    for (let i = 0; i < n; i++) { u -= dmin[i]; if (u < 0) { r = i; break; } }
+  }
+  const a = new Uint8Array(n); let cost = 0, sz = null;
+  for (let it = 0; it < 30; it++) {
+    cost = 0; sz = new Int32Array(k); const cnt = new Int32Array(k * NQ * 4);
+    for (let i = 0; i < n; i++) {
+      const o = i * NQ; let best = 1e9, bj = 0;
+      for (let j = 0; j < k; j++) { let d = 0; const c = j * NQ; for (let q = 0; q < NQ; q++) if (X[o + q] !== C[c + q]) d++; if (d < best) { best = d; bj = j; } }
+      a[i] = bj; cost += best; sz[bj]++;
+      for (let q = 0; q < NQ; q++) cnt[(bj * NQ + q) * 4 + X[o + q]]++;
+    }
+    let ch = false;
+    for (let j = 0; j < k; j++) {
+      if (!sz[j]) continue;
+      for (let q = 0; q < NQ; q++) {
+        const b = (j * NQ + q) * 4; let m = 0;
+        for (let v = 1; v < 4; v++) if (cnt[b + v] > cnt[b + m]) m = v;
+        if (C[j * NQ + q] !== m) { C[j * NQ + q] = m; ch = true; }
+      }
+    }
+    if (!ch) break;
+  }
+  return { a, C, cost, sz };
+}
+function finalize(best, K) {
+  const n = DATA.n, order = Array.from({ length: K }, (_, j) => j).sort((x, y) => best.sz[y] - best.sz[x]);
+  const inv = new Int32Array(K); order.forEach((o, i) => { inv[o] = i; });
+  const modes = order.map(o => Array.from(best.C.subarray(o * NQ, o * NQ + NQ)));
+  const sz = order.map(o => best.sz[o]);
+  const conf = Array.from({ length: K }, () => new Array(7).fill(0));
+  for (let i = 0; i < n; i++) conf[inv[best.a[i]]][DATA.T[i] - 1]++;
+  const purity = conf.reduce((s, r) => s + Math.max(...r), 0) / n;
+  return { K, modes, sz, conf, purity, costPer: best.cost / n };
+}
+async function computeK(K, token) {
+  if (!DATA) buildData();
+  const rng = mulberry32(seed + K * 101), R = +$('k_r').value; let best = null;
+  for (let r = 0; r < R; r++) {
+    if (token !== runToken) return null;
+    $('k_status').textContent = `K = ${K}, restart ${r + 1} of ${R} on ${DATA.n.toLocaleString()} profiles...`; 
+    await tick(); if (token !== runToken) return null;
+    const o = kmodes(DATA.X, DATA.n, K, rng);
+    if (!best || o.cost < best.cost) best = o;
+  }
+  return finalize(best, K);
+}
+async function runK(K) {
+  const token = ++runToken;
+  if (!S.kres[K]) { const r = await computeK(K, token); if (!r) return; S.kres[K] = r; }
+  $('k_status').textContent = ''; kRender();
+}
+async function runAll() {
+  const token = ++runToken; $('k_all').disabled = true;
+  const t0 = performance.now();
+  for (let K = 1; K <= 12; K++) {
+    if (!S.kres[K]) { const r = await computeK(K, token); if (!r) { $('k_all').disabled = false; return; } S.kres[K] = r; kRender(); }
+  }
+  $('k_status').textContent = `Done in ${((performance.now() - t0) / 1000).toFixed(1)} s.`; $('k_all').disabled = false;
+}
+function resetK() { runToken++; S.kres = {}; buildData(); $('k_all').disabled = false; $('k_status').textContent = ''; kRender(); runK(S.K); }
+function kRender() {
+  const K = S.K, W = 760, H = 250;
+  $('k_kout').textContent = K; $('k_rout').textContent = $('k_r').value;
+  const pts = Object.values(S.kres).sort((a, b) => a.K - b.K).map(r => [r.K, r.costPer]);
+  const F = frame({ W, H, x: [0.5, 12.5], y: [0, 32], xt: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], xl: 'number of clusters K', yl: 'mismatches per profile' });
+  let s = F.s + `<line class="ln3" x1="${F.sx(7)}" x2="${F.sx(7)}" y1="${F.t}" y2="${H - F.b}"/>`;
+  const ref = [[1, 30.3], [6, 16.9], [7, 15.0], [8, 15.0], [9, 15.0], [10, 15.0], [11, 15.0], [12, 15.0]];
+  s += ref.map(p => `<circle class="pt2" cx="${F.sx(p[0])}" cy="${F.sy(p[1])}" r="5"><title>reference K=${p[0]}: ${p[1]}</title></circle>`).join('');
+  if (pts.length) s += `<path class="ln2" d="${path(pts, F.sx, F.sy)}"/>` + pts.map(p => `<circle class="pt" cx="${F.sx(p[0])}" cy="${F.sy(p[1])}" r="3.5"><title>K=${p[0]}: ${p[1].toFixed(2)}</title></circle>`).join('');
+  $('k_elbow').innerHTML = svg(W, H, s, 'Elbow plot of mismatches per profile against K');
+  const r = S.kres[K];
+  if (!r) { $('k_heat').innerHTML = '<p class="hint">Computing...</p>'; $('k_conf').innerHTML = ''; $('k_purity').textContent = ''; return; }
+  // heat map
+  const L = 78, cw = (W - L - 8) / NQ, ch = Math.min(26, 220 / K), HH = 18 + K * ch + 6;
+  let h = '';
+  for (let q = 0; q < NQ; q += 5) h += `<text x="${L + (q + .5) * cw}" y="11" text-anchor="middle">${q + 1}</text>`;
+  r.modes.forEach((m, j) => {
+    h += `<text class="ink" x="${L - 6}" y="${18 + j * ch + ch / 2 + 4}" text-anchor="end">C${j + 1} n=${r.sz[j]}</text>`;
+    m.forEach((v, q) => { h += `<rect class="c${v}" x="${L + q * cw}" y="${18 + j * ch}" width="${cw + .3}" height="${ch}"><title>C${j + 1}, q${q + 1}: mode ${v}</title></rect>`; });
+  });
+  $('k_heat').innerHTML = svg(W, HH, h, 'Heat map of cluster modes');
+  $('k_hcap').textContent = `Heat map of the ${K} cluster modes, from ${DATA.n.toLocaleString()} profiles`;
+  // confusion
+  $('k_conf').innerHTML = `<thead><tr><th>Cluster</th><th class="l">Name</th><th>Size</th>${[1, 2, 3, 4, 5, 6, 7].map(t => `<th>true ${t}</th>`).join('')}</tr></thead><tbody>` +
+    r.conf.map((row, j) => { const mx = Math.max(...row); return `<tr><td>C${j + 1}</td><td class="l"><input type="text" data-j="${j}" value="${esc(nm(j))}" placeholder="name it" size="12" aria-label="Name for cluster ${j + 1}"></td><td>${r.sz[j]}</td>${row.map(v => `<td${v === mx && v > 0 ? ' class="pos"' : ''}>${v}</td>`).join('')}</tr>`; }).join('') + '</tbody>';
+  $('k_purity').textContent = `Purity (share of profiles in the majority true cluster of their K modes cluster): ${pc(r.purity, 1)}. For K < 7 several true clusters share one cluster; for K > 7 a true cluster is split. With real data there is no true_cluster column.`;
+  // pickers
+  for (const id of ['k_ty', 'k_ga']) {
+    const sel = $(id), cur = id === 'k_ty' ? S.typ : S.gam;
+    sel.innerHTML = r.sz.map((n, j) => `<option value="${j}">C${j + 1}${nm(j) ? ' ' + esc(nm(j)) : ''} (n=${n})</option>`).join('');
+    sel.value = String(Math.min(cur, K - 1));
+  }
+  S.typ = Math.min(S.typ, K - 1); S.gam = Math.min(S.gam, K - 1);
+}
+$('k_conf').addEventListener('input', e => { const j = e.target.dataset.j; if (j !== undefined) S.names[S.K + ':' + j] = e.target.value; });
+$('k_conf').addEventListener('change', kRender);
+$('k_k').addEventListener('input', e => { S.K = +e.target.value; kRender(); runK(S.K); });
+$('k_r').addEventListener('input', () => { $('k_rout').textContent = $('k_r').value; });
+$('k_full').addEventListener('change', resetK);
+$('k_seed').addEventListener('click', () => { seed = (Math.random() * 1e9) | 0; S.kres = {}; kRender(); runK(S.K); });
+$('k_all').addEventListener('click', runAll);
+$('k_ty').addEventListener('change', e => { S.typ = +e.target.value; });
+$('k_ga').addEventListener('change', e => { S.gam = +e.target.value; });
+let kInit = false;
+function kShow() { if (!kInit) { kInit = true; buildData(); kRender(); runK(7).then(() => runAll()); } else kRender(); }
+
+/* ================= PANEL 3: hits ================= */
+function getHits() {
+  if (S.views === null) return HITS0.slice();
+  const rng = mulberry32(90 + S.views), out = [], L = Math.exp(-S.views);
+  const gauss = () => Math.sqrt(-2 * Math.log(1 - rng())) * Math.cos(2 * Math.PI * rng());
+  for (let i = 0; i < 90; i++) {
+    let k;
+    if (S.views < 30) { let p = 1; k = 0; do { k++; p *= rng(); } while (p > L); k--; }
+    else k = Math.max(0, Math.round(S.views + Math.sqrt(S.views) * gauss()));
+    out.push(k);
+  }
+  return out;
+}
+const MSGS = 1000, NDATES = 88, NSEC = DATES.reduce((a, d) => a + d.second, 0);
+function pmf(k, lam) { return Math.exp(-lam + k * Math.log(lam) - lgam(k + 1)); }
+function hRender() {
+  const h = getHits(), tot = h.reduce((a, b) => a + b, 0), m = tot / 90, v = vari(h), se = Math.sqrt(m / 90);
+  const lo = m - 1.96 * se, hi = m + 1.96 * se;
+  $('h_scen').innerHTML = S.views === null ? '' : `<div class="msg">Scenario: ${S.views} views per day, simulated as Poisson counts for 90 days (set in panel 6). The funnel below keeps the 1,000 messages and 88 dates fixed, so the conversion rates fall.</div>`;
+  // bars
+  let W = 760, H = 230, ymax = Math.ceil(Math.max(...h) / 10) * 10, ymin = Math.floor(Math.min(...h) / 20) * 20 * 0;
+  let F = frame({ W, H, x: [0, 91], y: [ymin, ymax], xl: 'day', yl: 'profile hits', xt: [1, 15, 30, 45, 60, 75, 90] });
+  let s = F.s; const bw = (W - F.l - F.r) / 91;
+  h.forEach((c, i) => { s += `<rect class="bar" x="${F.sx(i + 1) - bw * .4}" y="${F.sy(c)}" width="${bw * .8}" height="${F.sy(0) - F.sy(c)}"><title>day ${i + 1}: ${c}</title></rect>`; });
+  s += `<line class="ln3" x1="${F.l}" x2="${W - F.r}" y1="${F.sy(m)}" y2="${F.sy(m)}"/>`;
+  s += `<rect class="area2" x="${F.l}" width="${W - F.l - F.r}" y="${F.sy(hi)}" height="${Math.max(1, F.sy(lo) - F.sy(hi))}"/>`;
+  $('h_bars').innerHTML = svg(W, H, s, 'Bar chart of daily profile hits');
+  $('h_kpis').innerHTML = kpi('Total hits', tot.toLocaleString(), '90 days') + kpi('Mean (λ̂)', f(m, 1), 'hits per day') + kpi('Sample variance', f(v, 1), `variance / mean = ${f(v / m, 2)}`) +
+    kpi('95% interval for λ', `${f(lo, 1)} to ${f(hi, 1)}`, `λ̂ ± 1.96 √(λ̂/90), SE = ${f(se, 2)}`);
+  $('h_disp').textContent = `Mean ${f(m, 1)} against variance ${f(v, 1)}. A Poisson count has mean equal to variance; a ratio of ${f(v / m, 2)} is consistent with that at 90 days (the standard error of the ratio is about ${f(Math.sqrt(2 / 89), 2)}).`;
+  // histogram
+  const bwid = S.views !== null && S.views > 150 ? 10 : 5, mn = Math.floor(Math.min(...h) / bwid) * bwid, mx = Math.ceil((Math.max(...h) + 1) / bwid) * bwid;
+  const nb = (mx - mn) / bwid, cnt = new Array(nb).fill(0), ex = new Array(nb).fill(0);
+  h.forEach(c => { cnt[Math.min(nb - 1, Math.floor((c - mn) / bwid))]++; });
+  for (let k = mn; k < mx; k++) ex[Math.floor((k - mn) / bwid)] += 90 * pmf(k, m);
+  W = 760; H = 230;
+  const ym = Math.ceil(Math.max(...cnt, ...ex) + 1);
+  F = frame({ W, H, x: [mn, mx], y: [0, ym], xl: 'hits per day', yl: 'days', xt: ticks(mn, mx, 8) });
+  s = F.s;
+  cnt.forEach((c, i) => { s += `<rect class="bar2" stroke="var(--accent)" x="${F.sx(mn + i * bwid)}" y="${F.sy(c)}" width="${F.sx(mn + bwid) - F.sx(mn) - 1}" height="${F.sy(0) - F.sy(c)}"><title>${mn + i * bwid} to ${mn + (i + 1) * bwid - 1}: ${c} days, expected ${ex[i].toFixed(1)}</title></rect>`; });
+  const cvs = []; for (let x = mn; x < mx; x++) cvs.push([x + 0.5, 90 * bwid * pmf(x, m)]);
+  s += `<path class="ln" d="${path(cvs, F.sx, F.sy)}"/>` + ex.map((e, i) => `<circle class="pt2" cx="${F.sx(mn + (i + .5) * bwid)}" cy="${F.sy(e)}" r="3.5"/>`).join('');
+  $('h_hist').innerHTML = svg(W, H, s, 'Histogram of daily counts with Poisson overlay');
+  // funnel
+  const st = [['Profile hits', tot], ['Messages', MSGS], ['First dates', NDATES], ['Second dates', NSEC], ['The one', 1]];
+  const bars = st.map((r, i) => {
+    const w = Math.log10(r[1] + 1) / Math.log10(tot + 1) * 100;
+    let conv = '', sE = '';
+    if (i) { const p = r[1] / st[i - 1][1], n0 = st[i - 1][1]; conv = pc(p, 2); sE = f(Math.sqrt(p * (1 - p) / n0), 4); }
+    return `<tr><td>${r[0]}</td><td>${r[1].toLocaleString()}</td><td>${conv}</td><td>${sE}</td><td class="l" style="width:36%"><div style="height:12px;border-radius:3px;background:var(--accent);width:${Math.max(0.5, w)}%"></div></td></tr>`;
+  }).join('');
+  const pH = NDATES / tot, seH = Math.sqrt(pH * (1 - pH) / tot);
+  $('h_fun').innerHTML = `<div class="tablewrap"><table class="t"><thead><tr><th>Stage</th><th>Count</th><th>Conversion</th><th>Binomial SE</th><th class="l">Size (log scale)</th></tr></thead><tbody>${bars}</tbody></table></div>` +
+    `<p class="hint">Hits to first dates directly: p̂ = 88/${tot.toLocaleString()} = ${pc(pH, 2)}, SE ${f(seH, 4)}: one date per ${(tot / NDATES).toFixed(0)} hits.</p>`;
+  // ordinary user
+  const u = +$('h_u').value; $('h_uout').textContent = u;
+  const days = tot / u;
+  $('h_days').innerHTML = `At ${u} hits a day and ${pc(pH, 2)} of hits ending in a first date, 88 dates take about <b>${Math.round(days).toLocaleString()} days</b>, or ${(days / 365).toFixed(1)} years, against 90 days for the hack.`;
+}
+$('h_u').addEventListener('input', hRender);
+
+/* ================= PANEL 4: catalogue, Bayes, secretary ================= */
+let sortK = 'no', sortD = 1;
+const COLS = [['no', 'date_no'], ['cluster', 'cluster'], ['match', 'match_pct'], ['msgs', 'msgs_before'], ['mins', 'minutes'], ['venue', 'venue'], ['second', 'second_date'], ['spark', 'spark']];
+let cInit = false;
+function cRender() {
+  $('c_badge').innerHTML = badgeHTML();
+  if (!cInit) {
+    cInit = true;
+    $('c_venue').innerHTML = '<option value="">all</option>' + [...new Set(DATES.map(d => d.venue))].sort().map(v => `<option>${v}</option>`).join('');
+    $('c_cl').innerHTML = '<option value="">all</option><option>Typical</option><option>Gamer</option>';
+  }
+  const fv = $('c_venue').value, fc = $('c_cl').value;
+  const rows = DATES.filter(d => (!fv || d.venue === fv) && (!fc || d.cluster === fc)).sort((a, b) => (a[sortK] < b[sortK] ? -1 : a[sortK] > b[sortK] ? 1 : a.no - b.no) * sortD);
+  $('c_tab').innerHTML = `<thead><tr>${COLS.map(c => `<th class="sortable${c[0] === 'cluster' || c[0] === 'venue' ? ' l' : ''}" data-k="${c[0]}" tabindex="0" role="button">${c[1]}${c[0] === sortK ? (sortD > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('')}</tr></thead><tbody>` +
+    rows.map(d => `<tr><td>${d.no}</td><td class="l">${d.cluster}</td><td>${d.match}</td><td>${d.msgs}</td><td>${d.mins}</td><td class="l">${d.venue}</td><td>${d.second}</td><td>${d.spark}</td></tr>`).join('') + '</tbody>';
+  const n = rows.length, k = rows.reduce((a, d) => a + d.second, 0), p = n ? k / n : 0;
+  $('c_kpis').innerHTML = kpi('Dates shown', n, `of ${DATES.length}`) + kpi('Second dates', k, n ? `${pc(p, 1)}, SE ${f(Math.sqrt(p * (1 - p) / n), 3)}` : '') +
+    kpi('Mean match_pct', n ? f(mean(rows.map(d => d.match)), 1) : '-', '') + kpi('Mean minutes', n ? f(mean(rows.map(d => d.mins)), 0) : '-', '');
+  const grp = (key, vals) => vals.map(v => { const r = DATES.filter(d => d[key] === v), kk = r.reduce((a, d) => a + d.second, 0); return `<tr><td>${key === 'venue' ? 'venue: ' : 'cluster: '}${v}</td><td>${r.length}</td><td>${kk}</td><td>${pc(kk / r.length, 1)}</td></tr>`; }).join('');
+  $('c_rates').innerHTML = `<thead><tr><th>Group</th><th>Dates</th><th>Second dates</th><th>Rate</th></tr></thead><tbody>${grp('venue', [...new Set(DATES.map(d => d.venue))].sort())}${grp('cluster', ['Typical', 'Gamer'])}</tbody>`;
+}
+$('c_tab').addEventListener('click', e => { const th = e.target.closest('th'); if (!th) return; const k = th.dataset.k; if (k === sortK) sortD = -sortD; else { sortK = k; sortD = 1; } cRender(); });
+$('c_tab').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.click(); });
+$('c_venue').addEventListener('change', cRender); $('c_cl').addEventListener('change', cRender);
+
+function betaQ(a, b) {
+  const N = 20000, dx = 1 / N, lnB = lgam(a) + lgam(b) - lgam(a + b), cdf = new Float64Array(N); let c = 0;
+  for (let i = 0; i < N; i++) { const x = (i + .5) * dx; c += Math.exp((a - 1) * Math.log(x) + (b - 1) * Math.log(1 - x) - lnB) * dx; cdf[i] = c; }
+  const q = t => { let i = 0; while (i < N - 1 && cdf[i] < t) i++; const c0 = i ? cdf[i - 1] : 0; return (i + (t - c0) / (cdf[i] - c0 || 1)) * dx; };
+  return { q, lnB };
+}
+function bRender() {
+  const a0 = +$('b_a').value, b0 = +$('b_b').value, a = a0 + 1, b = b0 + 87;
+  $('b_aout').textContent = a0; $('b_bout').textContent = b0;
+  const { q, lnB } = betaQ(a, b), m = a / (a + b), lo = q(.025), hi = q(.975), xm = Math.max(0.06, q(.9995) * 1.05);
+  const W = 760, H = 250, N = 300, pts = []; let ymax = 0;
+  for (let i = 1; i <= N; i++) { const x = xm * i / N, y = Math.exp((a - 1) * Math.log(x) + (b - 1) * Math.log(1 - x) - lnB); pts.push([x, y]); ymax = Math.max(ymax, y); }
+  const F = frame({ W, H, x: [0, xm], y: [0, ymax * 1.08], xl: 'p, the chance a given date is the one', yl: 'posterior density' });
+  let s = F.s;
+  const inter = pts.filter(p => p[0] >= lo && p[0] <= hi);
+  s += `<path class="area" d="${path(pts, F.sx, F.sy)}L${F.sx(pts[N - 1][0])} ${F.sy(0)}L${F.sx(pts[0][0])} ${F.sy(0)}Z"/>`;
+  if (inter.length) s += `<path class="area2" d="M${F.sx(inter[0][0])} ${F.sy(0)}${inter.map(p => 'L' + F.sx(p[0]).toFixed(1) + ' ' + F.sy(p[1]).toFixed(1)).join('')}L${F.sx(inter[inter.length - 1][0])} ${F.sy(0)}Z"/>`;
+  s += `<path class="ln" d="${path(pts, F.sx, F.sy)}"/><line class="ln3" x1="${F.sx(1 / 88)}" x2="${F.sx(1 / 88)}" y1="${F.t}" y2="${H - F.b}"/><text x="${F.sx(1 / 88) + 5}" y="${F.t + 10}">MLE 1/88</text>`;
+  $('b_chart').innerHTML = svg(W, H, s, 'Beta posterior density');
+  $('b_kpis').innerHTML = kpi('Posterior', `Beta(${a}, ${b})`, `prior Beta(${a0}, ${b0})`) + kpi('Posterior mean', f(m, 4), `(a+1)/(a+b+88)`) + kpi('95% interval', `${f(lo, 4)} to ${f(hi, 3)}`, 'shaded') + kpi('MLE', f(1 / 88, 4), 'one success in 88 dates');
+  $('b_formula').textContent = `p ~ Beta(${a0}, ${b0}); one success after 87 failures: p | data ~ Beta(${a0} + 1, ${b0} + 87)`;
+  needRender();
+}
+function needRender() {
+  const N = +$('b_p').value, q = +$('b_q').value, p = 1 / N; $('b_pout').textContent = `1/${N}`; $('b_qout').textContent = q.toFixed(2);
+  const k = Math.ceil(Math.log(1 - q) / Math.log(1 - p) - 1e-9);
+  $('b_need').innerHTML = `Dates = ⌈log(1 − q) / log(1 − p)⌉ = ⌈log ${(1 - q).toFixed(2)} / log(1 − 1/${N})⌉ = <b>${k}</b> dates. Expected number of dates until success: 1/p = ${N}.`;
+}
+$('b_a').addEventListener('input', bRender); $('b_b').addEventListener('input', bRender);
+$('b_p').addEventListener('input', needRender); $('b_q').addEventListener('input', needRender);
+
+function secRender() {
+  const N = +$('s_n').value, T = +$('s_t').value; $('s_nout').textContent = N;
+  const diff = new Float64Array(N + 2), rng = Math.random;
+  const v = new Float64Array(N);
+  for (let t = 0; t < T; t++) {
+    let b = 0; for (let i = 0; i < N; i++) { v[i] = rng(); if (v[i] > v[b]) b = i; }
+    if (b === 0) { diff[0]++; diff[1]--; continue; }
+    let mi = 0; for (let i = 1; i < b; i++) if (v[i] > v[mi]) mi = i;
+    diff[mi + 1]++; diff[b + 1]--;
+  }
+  const sim = [], th = []; let acc = 0, bestR = 1, bestP = 0, simBest = 0, simBestR = 0;
+  for (let r = 0; r < N; r++) {
+    acc += diff[r]; const ps = acc / T; sim.push([r / N, ps]);
+    let pt = 1 / N; if (r >= 1) { let sm = 0; for (let j = r + 1; j <= N; j++) sm += 1 / (j - 1); pt = (r / N) * sm; }
+    th.push([r / N, pt]); if (pt > bestP) { bestP = pt; bestR = r; } if (ps > simBest) { simBest = ps; simBestR = r; }
+  }
+  const W = 760, H = 260, F = frame({ W, H, x: [0, 1], y: [0, 0.5], xl: 'r / N (fraction looked at before choosing)', yl: 'P(choose the best)' });
+  let s = F.s + `<line class="ln3" x1="${F.sx(1 / Math.E)}" x2="${F.sx(1 / Math.E)}" y1="${F.t}" y2="${H - F.b}"/><text x="${F.sx(1 / Math.E) + 5}" y="${F.t + 10}">1/e = 0.368</text>`;
+  s += sim.map(p => `<circle class="pt" cx="${F.sx(p[0]).toFixed(1)}" cy="${F.sy(p[1]).toFixed(1)}" r="2.2"/>`).join('') + `<path class="ln" d="${path(th, F.sx, F.sy)}"/>`;
+  $('s_chart').innerHTML = svg(W, H, s, 'Secretary problem success probability against r over N');
+  $('s_out').innerHTML = `Exact peak: r = ${bestR} of ${N} (${(bestR / N).toFixed(3)}), success probability ${f(bestP, 3)}. N/e = ${(N / Math.E).toFixed(1)}.<br>Simulated peak: r = ${simBestR}, ${f(simBest, 3)} (${T.toLocaleString()} trials per r; noise of about ±${f(Math.sqrt(0.25 / T), 3)}).`;
+}
+$('s_n').addEventListener('input', secRender); $('s_t').addEventListener('change', secRender); $('s_run').addEventListener('click', secRender);
+
+/* ================= PANEL 5: logistic regression ================= */
+function inv(A) {
+  const n = A.length, M2 = A.map((r, i) => [...r, ...Array.from({ length: n }, (_, j) => (i === j ? 1 : 0))]);
+  for (let c = 0; c < n; c++) {
+    let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(M2[r][c]) > Math.abs(M2[p][c])) p = r;
+    [M2[c], M2[p]] = [M2[p], M2[c]]; const d = M2[c][c]; if (Math.abs(d) < 1e-14) return null;
+    for (let j = 0; j < 2 * n; j++) M2[c][j] /= d;
+    for (let r = 0; r < n; r++) if (r !== c) { const k = M2[r][c]; if (k) for (let j = 0; j < 2 * n; j++) M2[r][j] -= k * M2[c][j]; }
+  }
+  return M2.map(r => r.slice(n));
+}
+function irls(Z, y) {
+  const n = Z.length, p = Z[0].length; let b = new Array(p).fill(0), H = null;
+  const ll = bb => { let s = 0; for (let i = 0; i < n; i++) { let e = 0; for (let j = 0; j < p; j++) e += Z[i][j] * bb[j]; s += y[i] * e - Math.log(1 + Math.exp(e)); } return s; };
+  let cur = ll(b), iters = 0, ok = true;
+  for (; iters < 100; iters++) {
+    const g = new Array(p).fill(0); H = Array.from({ length: p }, () => new Array(p).fill(0));
+    for (let i = 0; i < n; i++) {
+      let e = 0; for (let j = 0; j < p; j++) e += Z[i][j] * b[j];
+      const mu = 1 / (1 + Math.exp(-e)), w = mu * (1 - mu);
+      for (let j = 0; j < p; j++) { g[j] += Z[i][j] * (y[i] - mu); for (let k = 0; k < p; k++) H[j][k] += w * Z[i][j] * Z[i][k]; }
+    }
+    const Hi = inv(H); if (!Hi) { ok = false; break; }
+    const d = Hi.map(r => r.reduce((a, v, j) => a + v * g[j], 0));
+    let step = 1, nb, nl;
+    for (let h = 0; h < 25; h++) { nb = b.map((v, j) => v + step * d[j]); nl = ll(nb); if (nl >= cur - 1e-10) break; step /= 2; }
+    const mv = Math.max(...d.map(Math.abs)) * step; b = nb; cur = nl;
+    if (mv < 1e-9) { iters++; break; }
+  }
+  const cov = H ? inv(H) : null;
+  return { b, cov, ll: cur, iters, ok: ok && cov && Math.max(...b.map(Math.abs)) < 40 };
+}
+let LF = null;
+function lFit() {
+  const rows = DATES.filter(d => $('l_d88').checked || d.no < 88);
+  const X = rows.map(d => [d.match, d.msgs, d.mins]), y = rows.map(d => d.second), n = rows.length;
+  const m = [0, 1, 2].map(j => mean(X.map(r => r[j]))), sd = [0, 1, 2].map(j => Math.sqrt(vari(X.map(r => r[j]))));
+  const Z = X.map(r => [1, ...r.map((v, j) => (v - m[j]) / sd[j])]);
+  const fit = irls(Z, y);
+  // transform back: beta_orig = A beta_z
+  const A = [[1, -m[0] / sd[0], -m[1] / sd[1], -m[2] / sd[2]], [0, 1 / sd[0], 0, 0], [0, 0, 1 / sd[1], 0], [0, 0, 0, 1 / sd[2]]];
+  const beta = A.map(r => r.reduce((a, v, j) => a + v * fit.b[j], 0));
+  let cov = null;
+  if (fit.cov) { const AC = A.map(r => fit.cov[0].map((_, k) => r.reduce((a, v, j) => a + v * fit.cov[j][k], 0))); cov = AC.map(r => A.map(c => r.reduce((a, v, j) => a + v * c[j], 0))); }
+  LF = { beta, cov, m, sd, n, k: y.reduce((a, b) => a + b, 0), fit, rows };
+}
+function lRender() {
+  lFit(); $('l_badge').innerHTML = badgeHTML();
+  const { beta, cov, m, n, k, fit, rows } = LF, nameV = ['intercept', 'match_pct', 'msgs_before', 'minutes'];
+  $('l_tab').innerHTML = `<thead><tr><th>Term</th><th>Coefficient</th><th>Std. error</th><th>z</th><th>p-value</th><th>Odds ratio per unit</th></tr></thead><tbody>` +
+    beta.map((b, j) => { const se = cov ? Math.sqrt(cov[j][j]) : NaN, z = b / se, pv = 2 * (1 - ncdf(Math.abs(z))); return `<tr><td>${nameV[j]}</td><td>${f(b, 4)}</td><td>${f(se, 4)}</td><td>${f(z, 2)}</td><td>${f(pv, 3)}</td><td>${j ? f(Math.exp(b), 3) : ''}</td></tr>`; }).join('') + '</tbody>';
+  $('l_note').textContent = `${n} dates, ${k} second dates, ${fit.iters} IRLS iterations, log-likelihood ${f(fit.ll, 2)}.` + (fit.ok ? '' : ' Warning: the fit is unstable (near separation), so the standard errors should not be trusted.') + ' With so few events, the standard errors are large relative to the coefficients: this is the point of the exercise.';
+  const xi = +$('l_x').value, rr = $('l_rr').checked && xi === 2, name = nameV[xi - 1];
+  const xs = rows.map(d => [0, 0, d.match, d.msgs, d.mins][xi]);
+  const lo = rr ? 0 : Math.floor(Math.min(...xs)), hi = rr ? 100 : Math.ceil(Math.max(...xs));
+  const pad = rr ? 0 : (hi - lo) * 0.04, a = lo - pad, bnd = hi + pad;
+  const W = 760, H = 290, F = frame({ W, H, x: [a, bnd], y: [0, 1], xl: name + (rr ? ' (axis 0 to 100)' : ''), yl: 'P(second date)' });
+  const lin = [], band1 = [], band2 = [];
+  for (let i = 0; i <= 200; i++) {
+    const x = a + (bnd - a) * i / 200, v = [1, m[0], m[1], m[2]]; v[xi - 1] = x;
+    const e = v.reduce((s2, t, j) => s2 + t * beta[j], 0);
+    let vv = 0; if (cov) for (let j = 0; j < 4; j++) for (let l = 0; l < 4; l++) vv += v[j] * v[l] * cov[j][l];
+    const sg = Math.sqrt(Math.max(0, vv)), L = e => 1 / (1 + Math.exp(-e));
+    lin.push([x, L(e)]); band1.push([x, L(e + 1.96 * sg)]); band2.push([x, L(e - 1.96 * sg)]);
+  }
+  let s = F.s;
+  if (cov) s += `<path class="area" d="${path(band1, F.sx, F.sy)}${band2.slice().reverse().map(p => 'L' + F.sx(p[0]).toFixed(1) + ' ' + F.sy(p[1]).toFixed(1)).join('')}Z"/>`;
+  s += `<path class="ln" d="${path(lin, F.sx, F.sy)}"/>`;
+  if (rr) s += `<rect x="${F.sx(80)}" y="${F.t}" width="${F.sx(99) - F.sx(80)}" height="${H - F.b - F.t}" fill="none" stroke="var(--muted)" stroke-dasharray="4 3"/><text x="${F.sx(80)}" y="${F.t + 11}">catalogue: 80 to 99</text>`;
+  rows.forEach((d, i) => { const jit = ((i * 7919) % 100) / 100 * 0.05 - 0.025, yy = d.second ? 0.97 : 0.03; s += `<circle class="${d.second ? 'pt2' : 'pt'}" cx="${F.sx(xs[i])}" cy="${F.sy(yy + jit)}" r="${d.second ? 5 : 3}" opacity="${d.second ? 1 : .55}"><title>date ${d.no}: ${name} ${xs[i]}, second date ${d.second}</title></circle>`; });
+  $('l_chart').innerHTML = svg(W, H, s, 'Logistic regression predicted probability curve');
+  $('l_cap').textContent = rr ? 'Restriction of range: the whole catalogue sits in a thin strip of the axis, and the band widens fast outside it' : 'Predicted chance of a second date against ' + name;
+}
+['l_x', 'l_rr', 'l_d88'].forEach(id => $(id).addEventListener('change', lRender));
+
+/* ================= PANEL 6 ================= */
+const CLUS = [
+  ['Younger creative', 'Mid twenties, indie and arty: musicians, artists; two or more tattoos; living on the east side of Los Angeles', 'Target; a profile built for it'],
+  ['Older professional', 'Slightly older creative professionals (editors, designers); many owned midsize dogs they adored', 'Target; a second profile'],
+  ['Diverse', 'Named in the Wired graphic', 'Not targeted'],
+  ['Mindful', 'Named in the Wired graphic', 'Not targeted']
+];
+const FUN = [
+  ['Women whose answers were scraped', 'about 20,000', 'Wired; UCLA Newsroom'], ['Answers collected', 'over 6,000,000', 'Optimal Cupid (2014)'], ['Clusters', '7', 'Wired; UCLA Newsroom'],
+  ['Profile views per day after the change', 'several hundred (about 20 times before)', 'UCLA Newsroom'], ['Unsolicited messages', 'about 10 a day; over 1,000 in total', 'UCLA Newsroom; Optimal Cupid'],
+  ['First dates in about three months', '88', 'NPR; Optimal Cupid'], ['First dates with no relationship', '87', 'NPR'], ['Relationship', '1 (the 88th)', 'NPR']
+];
+const slots = [null, null, null]; let selChip = null;
+function xRender() {
+  $('x_badge').innerHTML = badgeHTML();
+  const r = S.kres[S.K];
+  $('x_chips').innerHTML = r ? r.sz.map((n, j) => `<span class="chip" draggable="true" tabindex="0" data-j="${j}">${esc(nm(j) || 'Cluster C' + (j + 1))} (n=${n})</span>`).join('') : '<span class="hint">Run K modes in panel 2 to get cluster chips to drag.</span>';
+  $('x_clusters').innerHTML = `<thead><tr><th>Cluster</th><th>What was reported</th><th>His use</th></tr></thead><tbody>` +
+    CLUS.map(c => `<tr><td>${c[0]}</td><td>${c[1]}</td><td>${c[2]}</td></tr>`).join('') +
+    slots.map((s, i) => `<tr><td>Undescribed ${i + 1}</td><td><div class="drop${s ? ' full' : ''}" data-i="${i}" tabindex="0">${s ? esc(s) : 'Drop one of your cluster names here'}</div></td><td>Not targeted</td></tr>`).join('') + '</tbody>';
+  $('x_funnel').innerHTML = `<thead><tr><th>Stage</th><th>Count</th><th>Source</th></tr></thead><tbody>` + FUN.map(r2 => `<tr><td>${r2[0]}</td><td>${r2[1]}</td><td>${r2[2]}</td></tr>`).join('') + '</tbody>';
+  const v = S.views === null ? 110 : S.views; $('x_v').value = v; $('x_vout').textContent = S.views === null ? 'catalogue (110.1)' : v;
+  const tot = v * 90, pH = 88 / (S.views === null ? 9906 : tot);
+  $('x_views').innerHTML = S.views === null ? 'Panel 3 shows the catalogue data: 9,906 hits in 90 days.' : `${v} views a day for 90 days is about ${tot.toLocaleString()} views. Conversion from views to first dates falls from 88/9,906 = ${pc(88 / 9906, 2)} to ${pc(pH, 2)}; an ordinary user at 5 hits a day now needs about ${Math.round(tot / 5).toLocaleString()} days for 88 dates.`;
+  aiRender();
+}
+function aiRender() {
+  const m = +$('x_m').value, p = +$('x_pp').value; $('x_mout').textContent = m; $('x_ppout').textContent = p.toFixed(3);
+  const w = Math.ceil(Math.log(0.1) / (m * Math.log(1 - p)) - 1e-9), intro = w * m;
+  $('x_ai').innerHTML = kpi('Weeks to a 90% chance', w, `${m} introductions a week, p = ${p.toFixed(3)}`) + kpi('Introductions in that time', intro, `${w} × ${m}`) + kpi('2012 coffee dates', 88, 'McKinlay, summer 2012') + kpi('Dates for 90% at p = 1/88', 202, 'panel 4');
+  const mx = Math.max(intro, 202, 88) * 1.05, W = 760, H = 120;
+  const bar = (y, val, lab, cls) => `<text class="ink" x="0" y="${y + 12}">${lab}</text><rect class="${cls}" x="170" y="${y}" width="${(W - 180) * val / mx}" height="16"/><text x="${176 + (W - 180) * val / mx}" y="${y + 12}">${val}</text>`;
+  $('x_aibar').innerHTML = svg(W, H, bar(10, intro, 'AI matchmaker (90%)', 'bar') + bar(40, 88, '2012 first dates', 'bar2') + bar(70, 202, 'Dates for 90% at p = 1/88', 'bar2'), 'Comparison of introductions needed');
+}
+$('x_chips').addEventListener('dragstart', e => { const c = e.target.closest('.chip'); if (c) e.dataTransfer.setData('text/plain', c.textContent); });
+$('x_chips').addEventListener('click', e => { const c = e.target.closest('.chip'); if (!c) return; selChip = c.textContent; document.querySelectorAll('.chip').forEach(x => x.classList.toggle('sel', x === c)); });
+const dz = $('x_clusters');
+dz.addEventListener('dragover', e => { const d = e.target.closest('.drop'); if (d) { e.preventDefault(); d.classList.add('over'); } });
+dz.addEventListener('dragleave', e => { const d = e.target.closest('.drop'); if (d) d.classList.remove('over'); });
+dz.addEventListener('drop', e => { const d = e.target.closest('.drop'); if (!d) return; e.preventDefault(); slots[+d.dataset.i] = e.dataTransfer.getData('text/plain'); xRender(); });
+dz.addEventListener('click', e => { const d = e.target.closest('.drop'); if (!d) return; const i = +d.dataset.i; if (selChip) { slots[i] = selChip; selChip = null; } else slots[i] = null; xRender(); });
+$('x_v').addEventListener('input', e => { S.views = +e.target.value; xRender(); });
+$('x_vreset').addEventListener('click', () => { S.views = null; xRender(); });
+$('x_m').addEventListener('input', aiRender); $('x_pp').addEventListener('input', aiRender);
+
+/* ---------- tabs ---------- */
+const SHOW = { 1: mRender, 2: kShow, 3: hRender, 4: () => { cRender(); bRender(); secRender(); }, 5: lRender, 6: xRender };
+function show(i) {
+  for (let k = 1; k <= 6; k++) $('p' + k).hidden = k !== i;
+  document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.p === i)));
+  SHOW[i](); history.replaceState(null, '', '#p' + i);
+}
+$('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) show(+b.dataset.p); });
+mTable();
+const h0 = /^#p([1-6])$/.exec(location.hash);
+show(h0 ? +h0[1] : 1);
+})();
+</script>
+</body></html>
