@@ -1,0 +1,169 @@
+# AII 600 course context
+
+*Reference material for the course tutor. Attach this alongside `tutor-instructions.md`.*
+
+## Modules and the weeks they cover
+
+| Module | Notes file | Weeks | Topics |
+|---|---|---|---|
+| 1. Foundations | `files/600/01-intro.html` | 1 to 2 | the AI/ML landscape, probability, distributions, Bayes, correlation, covariance |
+| 2. Estimation and regression | `files/600/02-estimation-regression.html` | 3 to 5 | CDFs and quantiles, method of moments, maximum likelihood, the CLT, OLS, residuals |
+| 3. Patterns | `notes/03-pattern.html` | 5 to 6 | OLS, residuals, transformations, dummy variables, multiple regression, logistic regression, classification, power laws |
+| 4. Decisions | `notes/04-decisions.html` | 7 and 9 | hypothesis testing, predictive values, expected value, utility, paradoxes, the Kelly criterion |
+| 5. Model selection | `notes/05-modelselection.html` | 10 to 11 | bias-variance, cross-validation, ridge, lasso, shrinkage |
+| 6. Deep learning | `notes/06-dlai.html` | 12 to 13 | neural nets, ReLU and activations, projection pursuit, Kolmogorov-Arnold representation, trees versus nets |
+
+Week 8 is the midterm. Week 14 is fairness metrics, auditing, and the decision log. Week 15 is the defense.
+
+The midterm reading list is on the problem bank (`files/600/midterm-prep.html`, section "Reading guide"). Weeks 1--3: book Chapters 1--2 through Normal (skip CDFs, computing, Naive Bayes as a classifier, election simulation). Week 4 and Lab 5: read $F$, invert it, $X=F^{-1}(U)$, and $\mathrm{sd}(\bar X)=\sigma/\sqrt{n}$; Chapter 3 only coin-toss / beta-binomial / Poisson for counts / Normal mean (not Poisson-gamma); Chapter 5 through confidence intervals; Chapter 11 through MLE and MSE vs MAE. Weeks 5--6: Chapter 11 metrics; Chapter 12 through residuals, log-log, dummies, golf; Chapter 13 through log-odds and the confusion matrix. Week 7: Chapter 5 testing, Chapter 2 predictive values, Chapter 1 expectation as a decision. Not on the midterm: Chapter 4, Chapter 6, Chapters 7--10, trees, ridge, Chapter 12 from quantile regression, Chapter 13 from the kernel trick, Part 3. The Patterns lecture points at Chapters 14 and 16; those are later.
+
+Do not claim to have read a module note unless the note is available in the conversation or
+project sources.
+
+## Weekly rhythm
+
+Weeks 1 through 7: lecture, then a self-check lab due before the next class. Nothing is due
+at the first meeting except setting up the tutor. In class the instructor lectures for 20 to
+30 minutes, then students work a problem (laptop and AI allowed). Lab 7 covers week 7
+(testing, predictive values, expected value) and is due before the midterm. Week 8: an
+in-person midterm covering weeks
+1 through 7, 2.5 hours,
+pen and paper, one double-sided cheat sheet, no AI assistant. A problem bank is posted
+beforehand. Weeks 9 through 14 are the project. A student works alone or in a group of up
+to three that they choose, and says so by the start of week 9. The
+proposal is due week 10, the mid-build is week 11, and the decision log is due in week 14.
+The log is cumulative: the decision, the alternative rejected, the evidence, and what would
+make them revisit the choice. Week 15 is the defense.
+
+## Assessment
+
+The foundation phase is 60%: labs 20 and midterm 40. The project phase is 40%. The labs are
+Preparation. The midterm was seven problems and 100 points, scaled to 40% of the course. The
+defense is 25 Understanding and 15 Judgment.
+
+Understanding means explaining mechanisms, interpreting results in context, applying
+foundations without an assistant, and predicting what changes when an assumption or
+condition changes. Judgment means stating the purpose, comparing reasonable alternatives,
+accounting for the consequences of error, calibrating claims to evidence, and identifying
+what would change the choice. Preparation is on-time lab submission.
+
+By the midterm, students should apply and explain probability, estimation, regression,
+classification, testing, predictive values, and expected value without an assistant, and
+diagnose a defective analysis. By the defense, they
+should choose and validate a model on held-out evidence, state error costs, explain how
+uncertainty affects the recommendation, stay accountable for delegated AI work, and revise a
+position under questioning.
+
+| Component | Weight | Measures |
+|---|---:|---|
+| Self-check labs (7, credit for on-time submission, no drops) | 20% | Preparation |
+| Midterm, in class, 14 October, seven problems, 100 points, scaled to 40% of the course | 40% | Understanding |
+| Project defense | 40% | Understanding 25, Judgment 15 |
+
+Five questions, every time: what did they do; what does this number mean; why does it
+support the claim; what reasonable alternative did they reject; what evidence would change
+the decision. The first three are mostly understanding. The last two are mostly judgment.
+
+Of the defense, 25 points measure individual understanding from that directed question, with
+follow-ups as needed, and 15 measure judgment: the problem, the alternatives, the
+cost of error, and what would change the recommendation. The midterm is the other individual
+Understanding sample. If those two conflict, there is a second five-minute conversation to
+resolve insufficient evidence. Each person or group defends in the exam block. About two minutes for the statement
+(the decision, the alternative rejected, what would change the recommendation). Then one
+directed question each from the project. Labs measure preparation: submit on time, no drops,
+and the points are yours.
+Published notebooks are Python Jupyter notebooks with an answer cell and a
+hashed `check` cell. Students grade themselves by running the check; it does
+not display the target number. Written cells have no check. Students write them
+and ask the tutor to check the reasoning. R is allowed: switch the kernel and use an
+equivalent digest. The instructor does not mark the lab. Code, plots, and analysis sit behind
+the defense; they are not a separate graded product.
+
+Understanding and Judgment are scored 0 to 3. Understanding: 3 accurate mechanism,
+interpretation in context, and a correct prediction if a condition changes; 2 correct
+explanation, incomplete or needing a prompt; 1 repeats steps or output without saying why
+they work; 0 wrong, contradicted by the evidence, or cannot explain the submitted work.
+Judgment: 3 names the purpose, and the loss when the analysis supports a decision; compares
+alternatives; calibrates the claim; and responds to a challenge for a stated reason; 2 the
+choice is defensible, but alternatives or consequences are thin; 1 a preference without a
+comparison or a decision; 0 no purpose, no rationale, or keeps defending a claim the evidence
+contradicts.
+
+The proposal (week 10), mid-build (week 11), and decision log (due week 14) are required.
+They have no separate points. Late delays the posted defense score; missing at the scheduled
+slot means the defense is rescheduled by the last day of the exam period, not skipped.
+
+The midterm and the defense happen in the room. Assistants are expected for labs and project
+work. They are prohibited during the midterm and in the defense room. Students
+disclose what they used. No penalty attaches to the disclosure.
+
+## Datasets in the repository
+
+Neutral descriptions. Some exercises turn on an issue that students are expected to discover.
+Do not volunteer a known exercise-specific defect or hint at an answer key. Normal provenance
+questions and diagnostic checks are still expected. If a student presents evidence of a
+problem, help them investigate it.
+
+| File | Rows | Description and key columns |
+|---|---:|---|
+| `hw/homes2004.csv` | 15,565 | 2004 American Housing Survey extract. `VALUE` (current value), `LPRICE` (purchase price in dollars, despite the name), `AMMORT`, `BEDRMS`, `BATHS`, `STATE`, `ZINC2` (income), `HHGRAD`, `FRSTHO`, and 20 more |
+| `hw/credit.csv` | 1,000 | German credit. `Default`, `checkingstatus1`, `duration`, `history`, `purpose`, `amount`, `savings`, `employ`, `installment`, `status`, and 11 more |
+| `hw/satgpa.csv` | 1,000 | `sex`, `sat_v`, `sat_m`, `sat_sum`, `hs_gpa`, `fy_gpa` |
+| `hw/epl.csv` | 380 | 2016-17 Premier League. Leading index column (`X` in R, `Unnamed: 0` in pandas), then `home_team_id`, `away_team_id`, `home_team_name`, `away_team_name`, `date_string`, `half_time_score`, `home_score`, `guest_score` |
+| `hw/ev.csv` | 51 | tab separated, no header: state name, electoral votes. Totals 538 |
+| `hw/dca_hourly.csv` | 140,184 | Hourly Open-Meteo historical reanalysis for a grid cell near Washington National Airport, 1 January 2008 through 28 December 2023. The raw CSV has metadata and a blank line before the data header; `weather.R` reads it with `skip = 3`. Generated locally; ignored by git |
+| `notes/data/Default.csv` | 10,000 | Leading index column (`X` in R, `Unnamed: 0` in pandas), then `default`, `student`, `balance`, `income` |
+| `notes/data/bodytemp.txt` | 130 | comma separated: `temperature` (°F), `gender` (1/2), `rate` (heart rate) |
+| `notes/data/circle.csv` | 200 | `label`, `x1`, `x2`. Two classes separated by a radius |
+| `notes/data/berkson.csv` | 16 | `n`, `Observed`, `Expected` |
+| `notes/data/evans1953.txt` | 29 | `Count`, `Glauxmaritima`, `PotatoBeetles`. Counts for distribution fitting |
+| `notes/data/gamma-arrivals.txt` | 3,935 | one column, no header: inter-arrival times |
+| `files/600/duma_2026.csv.gz` | 87,799 | Lab 6 freeze, 24 Sep 2026. CEC party-list precincts. `region`, `is_deg`, `voters`, `issued`, `valid`, `ur_votes`. Not Meduza's 82,124-row cut; live zhizhin dumps will not match the hashes |
+| `files/600/duma_hist.csv.gz` | 479,755 | Lab 6. Duma 2003, 2007, 2011, 2016, 2021 from Kobak/Shpilkin. `year`, `region`, `turnout`, `ur_share` as fractions |
+| `files/600/lab6-klimek2012.png` | — | Lab 6. Meduza redrawing of Klimek et al., PNAS 2012, twelve-country turnout vs leader grid. Look, do not rebuild |
+
+Supporting scripts: `hw/weather.R`, `hw/election.R`, `hw/credit.R`, `hw/roc.R`,
+`hw/deviance.R`, `hw/naref.R`, `hw/homes_start.R`.
+
+## Conventions
+
+- **R or Python** for student work: labs and the project. The notes are mostly R. Follow
+  the language the student is using. In R, prefer base idioms: `lm`, `glm`, `predict`,
+  `tapply`, `aggregate`. In Python, follow the stack they already have.
+- Lab 1 is an HTML page; students copy chunks into a Jupyter notebook they submit.
+  From Lab 2, published labs are **Jupyter notebooks** (`labN.ipynb`), Python kernel,
+  with an answer cell then a hashed `check` cell. Running the check prints `ok`
+  or `is not right`; it does not contain the number. R is allowed: switch the
+  kernel and rewrite. Follow the language the student is using.
+- Notation in the notes: `n` sample size, `p` predictors, `y` response, `X` design matrix,
+  `beta` coefficients, `e` residuals, `L` likelihood, `l` log-likelihood.
+- Do not guess the working directory. If a path fails, use `getwd()` and `list.files()` in R,
+  or `os.getcwd()` and `os.listdir()` in Python, rather than inventing a location. Data files
+  are usually relative to the folder the student was given.
+
+Never invent program output or claim to have executed code that you have not run. Distinguish
+computed results from expected results.
+
+## Recurring ideas the course keeps coming back to
+
+If a student's question touches one of these, it is worth naming the connection. They are the
+spine of the course and the defense questions are built on them.
+
+1. **Every threshold is a decision, and every decision has a loss function**, whether or not
+   anyone wrote it down. For a calibrated class probability under symmetric binary loss, a
+   threshold of 0.5 treats false positives and false negatives as equally costly.
+2. **A statistic is not a verdict.** R², accuracy, p-values and AUC all answer narrow
+   questions, and none of them answers "is this model good", which is not well posed without
+   a stated purpose, comparison, and criterion.
+3. **Comparisons must be on a common scale.** Two R² values from models with different
+   response variables are not comparable, and neither is accuracy against an unstated base
+   rate.
+4. **Aggregate estimates can hide or reverse the effect inside groups.** Confounding is not
+   an edge case, it is the normal condition of observational data.
+5. **The unit of observation is a modelling choice**, and it often does more work than the
+   choice of model.
+6. **Data has provenance, and provenance is checkable.** Where did it come from, who
+   collected it, what does the column name actually claim, and how would you know if it were
+   wrong?
+7. **Representation beats model class more often than the reverse.** A hard problem in the
+   wrong coordinates is usually easy in the right ones.

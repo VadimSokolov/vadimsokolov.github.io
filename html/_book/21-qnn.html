@@ -1,0 +1,1739 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.8.27">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>21&nbsp; Quantile Neural Networks – Bayes, AI and Deep Learning</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+/* CSS for citations */
+div.csl-bib-body { }
+div.csl-entry {
+  clear: both;
+  margin-bottom: 0em;
+}
+.hanging-indent div.csl-entry {
+  margin-left:2em;
+  text-indent:-2em;
+}
+div.csl-left-margin {
+  min-width:2em;
+  float:left;
+}
+div.csl-right-inline {
+  margin-left:2em;
+  padding-left:1em;
+}
+div.csl-indent {
+  margin-left: 2em;
+}</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<link href="./22-cnn.html" rel="next">
+<link href="./20-sgd.html" rel="prev">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/axe/axe-check.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-ed96de9b727972fe78a7b5d16c58bf87.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-b4985e4eddee1e63d72746df2b00da28.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<script>
+  // Load MathJax with custom macros
+  window.MathJax = {
+    tex: {
+      macros: {
+        Cov: ["\\mathrm{Cov}\\left(#1\\right)", 1],
+        Cor: ["\\mathrm{Cor}\\left(#1\\right)", 1],
+        Var: ["\\mathrm{Var}\\left(#1\\right)", 1],
+        sd: ["\\mathrm{sd}\\left(#1\\right)", 1],
+        E: ["\\mathrm{E}_{#1}\\left(#2\\right)", 2, ""],
+        prob: ["\\mathrm{P}\\left(#1\\right)", 1],
+        defeq: "\\stackrel{\\mathrm{def}}{=}",
+        mini: "\\operatorname*{minimize}"
+      }
+    }
+  };
+</script>
+
+<style>
+  /* Custom styling for math content */
+  .MathJax {
+    font-size: 1em !important;
+  }
+
+  /* Ensure consistent math rendering */
+  mjx-container[jax="CHTML"] {
+    line-height: 1.2;
+  }
+</style>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<meta property="og:title" content="21&nbsp; Quantile Neural Networks – Bayes, AI and Deep Learning">
+<meta property="og:description" content="">
+<meta property="og:image" content="https://vsokolov.org/bayes_ai_deep_learning/21-qnn_files/figure-html/fig-plot-mtcars-1.png">
+<meta property="og:site_name" content="Bayes, AI and Deep Learning">
+<meta property="og:image:height" content="384">
+<meta property="og:image:width" content="960">
+<meta name="twitter:title" content="21&nbsp; Quantile Neural Networks – Bayes, AI and Deep Learning">
+<meta name="twitter:description" content="">
+<meta name="twitter:image" content="https://vsokolov.org/bayes_ai_deep_learning/21-qnn_files/figure-html/fig-plot-mtcars-1.png">
+<meta name="twitter:image-height" content="384">
+<meta name="twitter:image-width" content="960">
+<meta name="twitter:card" content="summary_large_image">
+</head>
+
+<body class="nav-sidebar docked quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./18-nn.html">Deep Learning</a></li><li class="breadcrumb-item"><a href="./21-qnn.html"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">Quantile Neural Networks</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation docked overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="./">Bayes, AI and Deep Learning</a> 
+        <div class="sidebar-tools-main">
+    <a href="./Bayes,-AI-and-Deep-Learning.pdf" title="Download PDF" class="quarto-navigation-tool px-1" aria-label="Download PDF"><i class="bi bi-file-pdf"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./00-intro.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">The Modern AI Playbook</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Bayes</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./01-prob.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">Probability and Uncertainty</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./02-bayes.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Bayes’ Rule</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./03-bl.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Bayesian Learning</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./04-dec.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Utility, Risk and Decisions</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./05-ab.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">A/B Testing</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./06-hyp.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Bayesian Hypothesis Testing</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./07-sp.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Stochastic Processes</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./08-gp.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Gaussian Processes</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./09-rl.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Reinforcement Learning</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">AI</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./10-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Unreasonable Effectiveness of Data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./11-pattern.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Pattern Matching</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./12-regression.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Linear Regression</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./13-logistic.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Logistic Regression and Generalized Linear Models</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./14-tree.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">Tree Models</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./15-forecasting.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">Forecasting</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./16-select.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">Model Selection</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./17-theoryai.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">Statistical Learning Theory and Regularization</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">Deep Learning</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./18-nn.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">Neural Networks</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./19-theorydl.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Theory of Deep Learning</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./20-sgd.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Gradient Descent</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./21-qnn.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">Quantile Neural Networks</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./22-cnn.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">Convolutional Neural Networks</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./23-nlp.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">Natural Language Processing</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./24-llm.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">Large Language Models</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./25-robots.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">AI Agents</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./references.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">References</span></a>
+  </div>
+</li>
+    </ul>
+    </div>
+    <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#sec-qnn-quantile-regression" id="toc-sec-qnn-quantile-regression" class="nav-link active" data-scroll-target="#sec-qnn-quantile-regression"><span class="header-section-number">21.1</span> Quantile Regression</a></li>
+  <li><a href="#sec-qnn-implementation" id="toc-sec-qnn-implementation" class="nav-link" data-scroll-target="#sec-qnn-implementation"><span class="header-section-number">21.2</span> Neural Network Implementation</a>
+  <ul class="collapse">
+  <li><a href="#cosine-embedding-for-tau" id="toc-cosine-embedding-for-tau" class="nav-link" data-scroll-target="#cosine-embedding-for-tau">Cosine Embedding for <span class="math inline">\(\tau\)</span></a></li>
+  <li><a href="#non-crossing-constraints" id="toc-non-crossing-constraints" class="nav-link" data-scroll-target="#non-crossing-constraints">Non-Crossing Constraints</a></li>
+  <li><a href="#synthetic-data-example" id="toc-synthetic-data-example" class="nav-link" data-scroll-target="#synthetic-data-example">Synthetic Data Example</a></li>
+  <li><a href="#quantiles-and-wasserstein-distance" id="toc-quantiles-and-wasserstein-distance" class="nav-link" data-scroll-target="#quantiles-and-wasserstein-distance">Quantiles and Wasserstein Distance</a></li>
+  </ul></li>
+  <li><a href="#sec-qnn-forecasting" id="toc-sec-qnn-forecasting" class="nav-link" data-scroll-target="#sec-qnn-forecasting"><span class="header-section-number">21.3</span> Supply Chain Forecasting at Scale</a>
+  <ul class="collapse">
+  <li><a href="#demand-forecasting-setup" id="toc-demand-forecasting-setup" class="nav-link" data-scroll-target="#demand-forecasting-setup">Demand Forecasting Setup</a></li>
+  <li><a href="#a-possible-neural-architecture" id="toc-a-possible-neural-architecture" class="nav-link" data-scroll-target="#a-possible-neural-architecture">A Possible Neural Architecture</a></li>
+  <li><a href="#an-instructional-linear-baseline" id="toc-an-instructional-linear-baseline" class="nav-link" data-scroll-target="#an-instructional-linear-baseline">An Instructional Linear Baseline</a></li>
+  </ul></li>
+  <li><a href="#sec-qnn-generative" id="toc-sec-qnn-generative" class="nav-link" data-scroll-target="#sec-qnn-generative"><span class="header-section-number">21.4</span> From Densities to Quantiles: A Generative Approach</a>
+  <ul class="collapse">
+  <li><a href="#optional-measure-notation" id="toc-optional-measure-notation" class="nav-link" data-scroll-target="#optional-measure-notation">Optional Measure Notation</a></li>
+  </ul></li>
+  <li><a href="#sec-qnn-bayes-quantiles" id="toc-sec-qnn-bayes-quantiles" class="nav-link" data-scroll-target="#sec-qnn-bayes-quantiles"><span class="header-section-number">21.5</span> Bayes’ Rule for Quantiles</a></li>
+  <li><a href="#sec-qnn-meu" id="toc-sec-qnn-meu" class="nav-link" data-scroll-target="#sec-qnn-meu"><span class="header-section-number">21.6</span> Maximum Expected Utility via Quantile Neural Networks</a>
+  <ul class="collapse">
+  <li><a href="#implementation-strategy" id="toc-implementation-strategy" class="nav-link" data-scroll-target="#implementation-strategy">Implementation Strategy</a></li>
+  </ul></li>
+  <li><a href="#sec-qnn-portfolio" id="toc-sec-qnn-portfolio" class="nav-link" data-scroll-target="#sec-qnn-portfolio"><span class="header-section-number">21.7</span> Portfolio Optimization with Quantile Neural Networks</a>
+  <ul class="collapse">
+  <li><a href="#known-parameter-sanity-check" id="toc-known-parameter-sanity-check" class="nav-link" data-scroll-target="#known-parameter-sanity-check">Known-Parameter Sanity Check</a></li>
+  </ul></li>
+  <li><a href="#sec-qnn-trend-filtering" id="toc-sec-qnn-trend-filtering" class="nav-link" data-scroll-target="#sec-qnn-trend-filtering"><span class="header-section-number">21.8</span> Optional Comparison: Quantile Trend Filtering</a></li>
+  <li><a href="#sec-qnn-rl" id="toc-sec-qnn-rl" class="nav-link" data-scroll-target="#sec-qnn-rl"><span class="header-section-number">21.9</span> Distributional Reinforcement Learning</a></li>
+  <li><a href="#sec-qnn-discussion" id="toc-sec-qnn-discussion" class="nav-link" data-scroll-target="#sec-qnn-discussion"><span class="header-section-number">21.10</span> Discussion and Summary</a></li>
+  <li><a href="#exercises" id="toc-exercises" class="nav-link" data-scroll-target="#exercises">Exercises</a>
+  <ul class="collapse">
+  <li><a href="#pen-and-pencil" id="toc-pen-and-pencil" class="nav-link" data-scroll-target="#pen-and-pencil">Pen-and-Pencil</a></li>
+  <li><a href="#computing" id="toc-computing" class="nav-link" data-scroll-target="#computing">Computing</a></li>
+  </ul></li>
+  </ul>
+</nav>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar zindex-bottom">
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./18-nn.html">Deep Learning</a></li><li class="breadcrumb-item"><a href="./21-qnn.html"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">Quantile Neural Networks</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">Quantile Neural Networks</span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<blockquote class="blockquote">
+<p>“<em>It is better to be roughly right than precisely wrong.</em>” (John Maynard Keynes)</p>
+</blockquote>
+<p>With the architecture (<a href="18-nn.html" class="quarto-xref"><span>Chapter 18</span></a>) and training algorithms (<a href="20-sgd.html" class="quarto-xref"><span>Chapter 20</span></a>) of neural networks in hand, we now apply them to a problem at the intersection of Bayesian inference and decision theory.</p>
+<p>In <a href="03-bl.html" class="quarto-xref"><span>Chapter 3</span></a>, we explored how to learn posterior distributions <span class="math inline">\(p(\theta\mid y)\)</span> using Bayesian learning and to use it for predictions, hypothesis testing, and other tasks. In <a href="04-dec.html" class="quarto-xref"><span>Chapter 4</span></a>, we explored how rational agents make decisions under uncertainty by maximizing expected utility. Traditional Bayesian approaches to such problems require computing posterior distributions <span class="math inline">\(p(\theta\mid y)\)</span>, which in turn requires specifying likelihood functions <span class="math inline">\(p(y\mid \theta)\)</span> and often involves challenging posterior estimation.<a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a> But what if we could bypass density estimation entirely and directly learn the quantities we need for decision-making and other tasks?</p>
+<p>This chapter introduces <em>quantile neural networks</em>, which learn posterior distributions through their quantile functions rather than their densities. This shift from densities to quantiles enables likelihood-free inference, provides direct connections to decision theory through the quantile-expectation identity, and scales to high-dimensional problems where density estimation becomes intractable.</p>
+<p>The key insight is straightforward. Any expectation, including the expected utility central to decision theory, can be represented as an integral over quantiles: <span class="math display">\[
+\E{f(\theta)\mid y} = \int_0^1 F^{-1}_{f(\theta) \mid y}(\tau) d\tau
+\]</span> Rather than learning densities and then computing expectations via sampling, we can directly learn the quantile function <span class="math inline">\(F^{-1}_{f(\theta) \mid y}(\tau)\)</span> using neural networks. This approach is not only more efficient but also naturally handles simulation-based models where likelihoods are unavailable or computationally expensive.<a href="#fn2" class="footnote-ref" id="fnref2" role="doc-noteref"><sup>2</sup></a></p>
+<p>We begin with quantile regression (<a href="#sec-qnn-quantile-regression" class="quarto-xref"><span>Section 21.1</span></a>) and neural network implementation (<a href="#sec-qnn-implementation" class="quarto-xref"><span>Section 21.2</span></a>), then use demand forecasts for an inventory decision. Posterior and utility quantiles extend the same learning objective to Bayesian inference and decision theory. Quantile trend filtering and distributional reinforcement learning follow as further comparisons.</p>
+<section id="sec-qnn-quantile-regression" class="level2" data-number="21.1">
+<h2 data-number="21.1" class="anchored" data-anchor-id="sec-qnn-quantile-regression"><span class="header-section-number">21.1</span> Quantile Regression</h2>
+<p>A retailer must choose tomorrow’s stock before observing demand <span class="math inline">\(D\)</span>. Under a single-period model with no fixed ordering cost or capacity constraint, let <span class="math inline">\(c_u\)</span> be the cost per unit of unmet demand and <span class="math inline">\(c_o\)</span> the cost per unit left over. Writing <span class="math inline">\(v^+ = \max(v,0)\)</span>, the expected cost is <span class="math display">\[
+C(q) = \E{c_u(D-q)^+ + c_o(q-D)^+} = (c_u+c_o)\E{\rho_\tau(D-q)}, \qquad \tau = \frac{c_u}{c_u+c_o}.
+\]</span> Here <span class="math inline">\(\rho_\tau\)</span> is the check loss defined below. If a shortage costs nine times as much as a leftover, the optimal stock level is the 90th percentile of demand. The asymmetric costs determine the statistical target.</p>
+<p>For observed values <span class="math inline">\(y_1, \ldots, y_n\)</span>, a sample median minimizes the sum of absolute deviations: <span class="math display">\[
+m \in \arg\min_q \frac{1}{n} \sum_{i=1}^n |y_i-q|.
+\]</span> A population median similarly minimizes <span class="math inline">\(\E{|Y-q|}\)</span>, assuming a finite first moment. At least half the probability lies on each side of a median.</p>
+<p>The median is the special case <span class="math inline">\(\tau = 0.5\)</span>, but the same principle generalizes to any quantile <span class="math inline">\(\tau \in (0,1)\)</span>. We use a generalization of the absolute value function, the <em>check loss</em> or <em>pinball loss</em> <span class="citation" data-cites="koenker1978regression">(<a href="references.html#ref-koenker1978regression" role="doc-biblioref">Koenker and Bassett 1978</a>)</span>, to find the minimizer: <span class="math display">\[
+q_\tau = \arg\min_q \frac{1}{n} \sum_{i=1}^n \rho_\tau(y_i - q).
+\]</span> Here <span class="math inline">\(\rho_\tau(u)\)</span> is the check loss, defined as: <span class="math display">\[
+\rho_\tau(u) = u(\tau - I(u &lt; 0)) = \begin{cases}
+\tau u &amp; \text{if } u \geq 0 \\
+(\tau - 1) u &amp; \text{if } u &lt; 0
+\end{cases}
+\]</span> For a continuous conditional distribution, differentiating the population risk gives <span class="math display">\[
+\frac{\partial}{\partial q} \E{\rho_\tau(Y-q)\mid X=x} = F_{Y\mid X=x}(q)-\tau.
+\]</span> The derivative is negative below the requested quantile and positive above it. For discrete demand, the corresponding subgradient condition is <span class="math inline">\(F(q^-)\leq\tau\leq F(q)\)</span>. Thus minimizing check loss selects a conditional quantile, including the stock level required by the cost ratio.</p>
+<div id="exm-quantile-regression-r" class="theorem example">
+<p><span class="theorem-title"><strong>Example 21.1 (Linear Quantile Regression)</strong></span> To illustrate quantile regression, we analyze engine displacement and fuel efficiency in <code>mtcars</code>. Alongside the mean relationship from ordinary least squares, we estimate conditional quantiles on the log-log scale (<a href="#fig-plot-mtcars" class="quarto-xref">Figure&nbsp;<span>21.1</span></a>).</p>
+<div class="cell" data-layout-align="center" data-null_prefix="true">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Define the check loss (pinball loss) function</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>check_loss <span class="ot">&lt;-</span> <span class="cf">function</span>(u, tau) {</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    <span class="co"># rho_tau(u) = u * (tau - I(u &lt; 0))</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    u <span class="sc">*</span> (tau <span class="sc">-</span> (u <span class="sc">&lt;</span> <span class="dv">0</span>))</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="co"># Objective function: sum of check losses for quantile regression</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>quantile_objective <span class="ot">&lt;-</span> <span class="cf">function</span>(beta, X, y, tau) {</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    y_pred <span class="ot">&lt;-</span> X <span class="sc">%*%</span> beta</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>    residuals <span class="ot">&lt;-</span> y <span class="sc">-</span> y_pred</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>    <span class="fu">sum</span>(<span class="fu">check_loss</span>(residuals, tau))</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a><span class="co"># Prepare data</span></span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>X <span class="ot">&lt;-</span> <span class="fu">cbind</span>(<span class="dv">1</span>, <span class="fu">log</span>(mtcars<span class="sc">$</span>disp)) <span class="co"># Design matrix with intercept</span></span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>y <span class="ot">&lt;-</span> <span class="fu">log</span>(mtcars<span class="sc">$</span>mpg)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>We minimize this objective with <code>optim</code> (BFGS, started at the least squares fit) separately for <span class="math inline">\(\tau = 0.1, 0.5, 0.9\)</span>, and compare the three fitted lines with ordinary least squares on the log-log scale.</p>
+<div class="cell" data-layout-align="center" data-null_prefix="true">
+<div class="cell-output-display">
+<div id="fig-plot-mtcars" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-plot-mtcars-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="21-qnn_files/figure-html/fig-plot-mtcars-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" width="480">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-plot-mtcars-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;21.1: Quantile regression on mtcars dataset. The relationship between engine displacement and fuel efficiency varies across quantiles.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p><a href="#tbl-quantile-regression-results" class="quarto-xref">Table&nbsp;<span>21.1</span></a> shows the estimated coefficients.</p>
+<div class="cell" data-layout-align="center" data-null_prefix="true">
+<div id="tbl-quantile-regression-results" class="cell quarto-float quarto-figure quarto-figure-center anchored" data-layout-align="center" data-null_prefix="true">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-quantile-regression-results-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;21.1: Quantile regression results.
+</figcaption>
+<div aria-describedby="tbl-quantile-regression-results-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output-display">
+<table class="do-not-create-environment cell caption-top table table-sm table-striped small">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Model</th>
+<th style="text-align: left;">Intercept</th>
+<th style="text-align: left;">Slope</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Quantile tau = 0.1</td>
+<td style="text-align: left;">5.6246</td>
+<td style="text-align: left;">-0.5340</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Quantile tau = 0.5</td>
+<td style="text-align: left;">5.4783</td>
+<td style="text-align: left;">-0.4781</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Quantile tau = 0.9</td>
+<td style="text-align: left;">5.0835</td>
+<td style="text-align: left;">-0.3660</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">OLS (Mean)</td>
+<td style="text-align: left;">5.3810</td>
+<td style="text-align: left;">-0.4586</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</figure>
+</div>
+</div>
+<p>The slopes differ across quantiles: the 10th percentile slope is -0.5340, while the 90th percentile slope is -0.3660. The fitted negative relationship is stronger at the lower quantile, so the gap between the fitted quantiles widens with displacement. These data do not identify the causes of that spread.</p>
+<p>Unlike squared-error loss, absolute loss does not give increasingly large residuals increasingly large slopes. Median regression is therefore less sensitive to extreme response values than OLS, although unusual predictor values can still have substantial influence.</p>
+<p>Finally, the check loss <span class="math inline">\(\rho_\tau(u)\)</span> is piecewise linear, making it non-differentiable at zero. <code>BFGS</code> assumes a smooth objective, so it is not guaranteed to reach the minimum here, and in this example <code>optim</code> stops slightly short of it: the slopes are within 0.01 of those of the linear programming algorithm of <code>quantreg::rq</code>, the standard way to fit quantile regression <span class="citation" data-cites="koenker2005quantile">(<a href="references.html#ref-koenker2005quantile" role="doc-biblioref">Koenker 2005</a>)</span>.</p>
+</div>
+<p>Linear quantile regression restricts each quantile to a linear predictor. Neural quantile regression replaces that predictor with a learned nonlinear function and can share features across quantiles. The loss continues to identify the same statistical target.</p>
+</section>
+<section id="sec-qnn-implementation" class="level2" data-number="21.2">
+<h2 data-number="21.2" class="anchored" data-anchor-id="sec-qnn-implementation"><span class="header-section-number">21.2</span> Neural Network Implementation</h2>
+<p>A conditional quantile network <span class="math inline">\(q_{\varphi}(x,\tau)\)</span> receives the observed features <span class="math inline">\(x\)</span> and a quantile level <span class="math inline">\(\tau\in(0,1)\)</span>, and predicts <span class="math inline">\(F^{-1}_{Y\mid X=x}(\tau)\)</span>. Here <span class="math inline">\(\varphi\)</span> denotes network weights, distinct from Bayesian model parameters <span class="math inline">\(\theta\)</span>. Given training pairs <span class="math inline">\((x_i,y_i)\)</span> and levels <span class="math inline">\(\tau_1,\ldots,\tau_K\)</span>, minimize pure averaged pinball loss: <span class="math display">\[
+L(\varphi) = \frac{1}{NK}\sum_{i=1}^N\sum_{k=1}^K \rho_{\tau_k}\big(y_i-q_{\varphi}(x_i,\tau_k)\big).
+\]</span> Alternatively, draw independent uniform levels during training. At each fixed <span class="math inline">\((x,\tau)\)</span>, the population loss is minimized by the conditional quantile, as the derivative above shows. An independently drawn <span class="math inline">\(\tau\)</span> specifies which quantile to estimate; it does not turn an observed <span class="math inline">\(y_i\)</span> into that quantile.</p>
+<p>A mini-batch update makes the learning mechanism explicit. Sample a batch <span class="math inline">\(B\)</span> of observed pairs and draw <span class="math inline">\(\tau_i\sim U(0,1)\)</span> independently for each pair. With step size <span class="math inline">\(\eta\)</span>, take a stochastic subgradient update: <span class="math display">\[
+\varphi \leftarrow \varphi-\eta\,\partial_{\varphi}\left[\frac{1}{|B|}\sum_{i\in B}\rho_{\tau_i}\big(y_i-q_{\varphi}(x_i,\tau_i)\big)\right].
+\]</span> No MSE term is needed to identify quantiles. Adding squared error to the same output generally shifts its population minimizer away from the requested quantile; a conditional median need not equal a conditional mean. A separate mean output could share features, but would estimate a different target.</p>
+<p>Rather than training separate networks for each <span class="math inline">\(\tau_k\)</span>, one network takes <span class="math inline">\(\tau\)</span> as an input and shares features across levels. It can also be evaluated at untrained levels. Neither sharing nor interpolation guarantees accuracy or prevents quantile crossing.</p>
+<section id="cosine-embedding-for-tau" class="level3">
+<h3 class="anchored" data-anchor-id="cosine-embedding-for-tau">Cosine Embedding for <span class="math inline">\(\tau\)</span></h3>
+<p>One architectural choice is to concatenate <span class="math inline">\(\tau\)</span> with the other inputs. Another is a <em>cosine embedding</em>, used by <span class="citation" data-cites="dabney2018implicit">Dabney et al. (<a href="references.html#ref-dabney2018implicit" role="doc-biblioref">2018</a>)</span>: <span class="math display">\[
+F^{-1}(\tau,x) \approx q_{\varphi}(x,\tau) = g(\psi(x)\circ\phi(\tau)),
+\]</span> where <span class="math inline">\(\circ\)</span> is element-wise multiplication, <span class="math inline">\(g\)</span> and <span class="math inline">\(\psi\)</span> are feed-forward networks, and <span class="math display">\[
+\phi_j(\tau) = \mathrm{ReLU}\left(\sum_{i=0}^{n-1}\cos(\pi i\tau)w_{ij}+b_j\right), \qquad j=1,\ldots,m.
+\]</span> The scalar <span class="math inline">\(\tau\)</span> becomes an <span class="math inline">\(m\)</span>-dimensional vector using <span class="math inline">\(n\)</span> cosine frequencies. This branch depends only on <span class="math inline">\(\tau\)</span>; the feature branch <span class="math inline">\(\psi(x)\)</span> supplies the conditioning information. Sharing these branches across quantiles can reduce parameter counts relative to separate networks.</p>
+<p>The cosine basis motivates the embedding, but does not guarantee smooth or monotone quantiles. Discrete outcomes can have discontinuous quantile functions, and ReLU introduces kinks. <span class="citation" data-cites="barron1993universal">Barron (<a href="references.html#ref-barron1993universal" role="doc-biblioref">1993</a>)</span> gives <span class="math inline">\(O(N^{-1/2})\)</span> approximation rates for networks with <span class="math inline">\(N\)</span> sigmoidal units under a finite first Fourier-moment condition; that result is not a rate for this cosine embedding.</p>
+</section>
+<section id="non-crossing-constraints" class="level3">
+<h3 class="anchored" data-anchor-id="non-crossing-constraints">Non-Crossing Constraints</h3>
+<p>A valid quantile function satisfies <span class="math inline">\(F^{-1}(\tau_i)\leq F^{-1}(\tau_j)\)</span> when <span class="math inline">\(\tau_i&lt;\tau_j\)</span>. Unconstrained networks can violate this ordering. Remedies include penalties on crossings, architectures constrained to be non-decreasing in <span class="math inline">\(\tau\)</span>, and rearrangement of predictions after fitting <span class="citation" data-cites="chernozhukov2010quantile cannon2018noncrossing">(<a href="references.html#ref-chernozhukov2010quantile" role="doc-biblioref">Chernozhukov, Fernández-Val, and Galichon 2010</a>; <a href="references.html#ref-cannon2018noncrossing" role="doc-biblioref">Cannon 2018</a>)</span>. Monotone activation functions alone do not guarantee a monotone network: the weights and how <span class="math inline">\(\tau\)</span> enters must also be constrained.</p>
+<p>These are possible safeguards, rather than procedures used by every example below. The reproducible neural comparison uses no crossing penalty or rearrangement, so ordering must be checked separately.</p>
+</section>
+<section id="synthetic-data-example" class="level3">
+<h3 class="anchored" data-anchor-id="synthetic-data-example">Synthetic Data Example</h3>
+<p>Consider synthetic data generated from the model: <span class="math display">\[
+x\sim U(-1,1),\qquad y\mid x\sim N\left(\frac{\sin(\pi x)}{\pi x},\frac{\exp(1-x)}{10}\right).
+\]</span> The variance increases as <span class="math inline">\(x\)</span> decreases. Write <span class="math inline">\(\operatorname{sinc}(x)=\sin(\pi x)/(\pi x)\)</span>, with <span class="math inline">\(\operatorname{sinc}(0)=1\)</span> by continuity. The true conditional quantile is <span class="math display">\[
+f_\tau(x)=\operatorname{sinc}(x)+\Phi^{-1}(\tau)\sqrt{\frac{\exp(1-x)}{10}}.
+\]</span> An implicit network learns a function of both <span class="math inline">\(x\)</span> and <span class="math inline">\(\tau\)</span>. An explicit approach fits separate outputs at selected levels, illustrated here at <span class="math inline">\(\tau\in\{0.05,0.5,0.95\}\)</span>.</p>
+<div id="fig-qnn-synthetic" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-qnn-synthetic-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="fig/synthetic.svg" class="img-fluid figure-img" style="width:100.0%">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-qnn-synthetic-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;21.2: Illustration of quantile predictions for the synthetic model. The outer levels, 0.05 and 0.95, define a nominal 90% prediction interval. Visual agreement with the true curves does not measure achieved coverage.
+</figcaption>
+</figure>
+</div>
+<p>For an inspectable comparison on the same model, the computing exercise “Cosine Embeddings for the Quantile Level” supplies the full training code (the computing exercises appear in the HTML edition and in the notebooks of <code>exercises/</code>). It generates 400 pairs with seed 7. The implicit network has eight cosine frequencies, embedding dimension six, a <span class="math inline">\(1\to6\)</span> tanh feature network, and a linear readout. Nine explicit networks each use a <span class="math inline">\(1\to6\)</span> tanh feature layer and linear readout. Both minimize summed pinball loss at <span class="math inline">\(\tau=0.1,0.2,\ldots,0.9\)</span> using <code>optim</code> with L-BFGS-B and <code>maxit = 300</code>; the explicit initializations use seed 11. Quantile levels are fixed in this comparison, rather than sampled randomly.</p>
+<div id="tbl-qnn-synthetic-error" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-qnn-synthetic-error-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;21.2: Mean absolute quantile error at <span class="math inline">\(\tau=0.37\)</span> from the reproducible exercise, evaluated against the known quantile on <span class="math inline">\(x\in\{-0.9,-0.7,\ldots,0.9\}\)</span>.
+</figcaption>
+<div aria-describedby="tbl-qnn-synthetic-error-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Network</th>
+<th style="text-align: right;">Parameters</th>
+<th style="text-align: right;">Quantile MAE</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Implicit</td>
+<td style="text-align: right;">73</td>
+<td style="text-align: right;">0.081</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Explicit with interpolation</td>
+<td style="text-align: right;">171</td>
+<td style="text-align: right;">0.078</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>The implicit network answers directly at the untrained level 0.37; the explicit approach linearly interpolates its 0.3 and 0.4 fits. The errors in <a href="#tbl-qnn-synthetic-error" class="quarto-xref">Table&nbsp;<span>21.2</span></a> are similar, with the explicit interpolation slightly better in this run. Sharing uses fewer parameters here, but establishes neither an accuracy advantage nor calibration across all levels. This experiment is separate from the illustration in <a href="#fig-qnn-synthetic" class="quarto-xref">Figure&nbsp;<span>21.2</span></a>.</p>
+</section>
+<section id="quantiles-and-wasserstein-distance" class="level3">
+<h3 class="anchored" data-anchor-id="quantiles-and-wasserstein-distance">Quantiles and Wasserstein Distance</h3>
+<p>For scalar distributions with finite first moments, the 1-Wasserstein distance is <span class="math display">\[
+W_1(P_U,P_V)=\int_0^1\left|F_U^{-1}(\tau)-F_V^{-1}(\tau)\right|d\tau.
+\]</span> It can be computed from order statistics <span class="citation" data-cites="levina2001earth">(<a href="references.html#ref-levina2001earth" role="doc-biblioref">Levina and Bickel 2001</a>)</span>. Matching every target quantile makes this distance zero. This is the population-target connection used in <a href="#exr-wasserstein-check-loss" class="quarto-xref">Exercise&nbsp;<span>21.4</span></a>, rather than an identity between empirical pinball loss and <span class="math inline">\(W_1\)</span>. In a restricted neural family, minimizing one need not minimize the other. For an equal-weight approximation by <span class="math inline">\(K\)</span> point masses, the <span class="math inline">\(W_1\)</span>-optimal locations are the target quantiles at <span class="math inline">\((2k-1)/(2K)\)</span>, <span class="math inline">\(k=1,\ldots,K\)</span> <span class="citation" data-cites="dabney2017distributional">(<a href="references.html#ref-dabney2017distributional" role="doc-biblioref">Dabney et al. 2017</a>)</span>.</p>
+<p>Wasserstein GANs use this distributional distance because it can distinguish disjoint supports <span class="citation" data-cites="arjovsky2017wasserstein">(<a href="references.html#ref-arjovsky2017wasserstein" role="doc-biblioref">Arjovsky, Chintala, and Bottou 2017</a>)</span>. That motivation does not make arbitrary quantile-network training equivalent to GAN training or guarantee its stability.</p>
+</section>
+</section>
+<section id="sec-qnn-forecasting" class="level2" data-number="21.3">
+<h2 data-number="21.3" class="anchored" data-anchor-id="sec-qnn-forecasting"><span class="header-section-number">21.3</span> Supply Chain Forecasting at Scale</h2>
+<p>Large retailers must choose stock levels for many products and locations. Too little inventory leads to stockouts and lost sales; too much ties up capital and risks obsolescence. We return to the asymmetric inventory choice that motivated check loss.</p>
+<p>For the single-period costs defined in <a href="#sec-qnn-quantile-regression" class="quarto-xref"><span>Section 21.1</span></a>, the optimal stock target is <span class="math inline">\(F^{-1}_{D\mid x}(c_u/(c_u+c_o))\)</span>. Here <span class="math inline">\(P_k\)</span> (written Pk in the figures) is the <span class="math inline">\(k\)</span>th percentile of demand. P50 is optimal only when the unit costs are equal. P90 corresponds to a shortage cost nine times the overage cost; it is a demand level, whereas safety stock usually means inventory above an expected-demand baseline over a specified replenishment period. Capacity planning can also use a high quantile, with the level determined by the relevant costs or service constraint.</p>
+<p>For a high-margin item with <span class="math inline">\(c_u/c_o\)</span> between <span class="math inline">\(7/3\)</span> and <span class="math inline">\(4\)</span>, the optimal policy may target <span class="math inline">\(P_{70}\)</span> or <span class="math inline">\(P_{80}\)</span>. For perishable goods with <span class="math inline">\(c_u/c_o\)</span> between <span class="math inline">\(3/7\)</span> and <span class="math inline">\(2/3\)</span>, target <span class="math inline">\(P_{30}\)</span> or <span class="math inline">\(P_{40}\)</span>. These are cost-based examples, not fixed rules for product categories (<a href="#exr-newsvendor-fractile" class="quarto-xref">Exercise&nbsp;<span>21.6</span></a>).</p>
+<p>DeepAR <span class="citation" data-cites="salinas2019deepar">(<a href="references.html#ref-salinas2019deepar" role="doc-biblioref">Salinas, Flunkert, and Gasthaus 2019</a>)</span> is a recurrent probabilistic forecasting model that predicts parameters of a chosen distribution, such as a Gaussian or negative binomial, from related time series. Quantiles can be obtained analytically where available or by sampling. The multi-horizon quantile recurrent forecaster of <span class="citation" data-cites="wen2017multihorizon">Wen et al. (<a href="references.html#ref-wen2017multihorizon" role="doc-biblioref">2017</a>)</span> directly predicts demand quantiles at several horizons using check loss. Chronos-2 <span class="citation" data-cites="ansari2025chronos2">(<a href="references.html#ref-ansari2025chronos2" role="doc-biblioref">Ansari et al. 2025</a>)</span> extends pretrained forecasting to univariate, multivariate, and covariate-informed tasks.</p>
+<p>Direct quantile prediction accommodates asymmetric costs without choosing a parametric response family. It can represent zero-demand quantiles, although intermittent demand still requires adequate data and a suitable model. Linear growth of the loss limits the influence of extreme response residuals; promotional effects still need predictors. Feature choices and network restrictions remain modeling assumptions.</p>
+<section id="demand-forecasting-setup" class="level3">
+<h3 class="anchored" data-anchor-id="demand-forecasting-setup">Demand Forecasting Setup</h3>
+<p>Consider forecasting demand <span class="math inline">\(y_t\)</span> for a product given the features in <a href="#tbl-demand-features" class="quarto-xref">Table&nbsp;<span>21.3</span></a>:</p>
+<div id="tbl-demand-features" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-demand-features-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;21.3: Features for demand forecasting.
+</figcaption>
+<div aria-describedby="tbl-demand-features-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 47%">
+<col style="width: 27%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Feature Category</th>
+<th>Examples</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Temporal features</td>
+<td>Day of week, month, holiday indicators, days since launch</td>
+<td>Capture seasonal patterns and product lifecycle</td>
+</tr>
+<tr class="even">
+<td>Lagged demand</td>
+<td><span class="math inline">\(y_{t-1}, y_{t-7}, y_{t-28}\)</span> (yesterday, last week, last month)</td>
+<td>Incorporate recent demand history and autocorrelation</td>
+</tr>
+<tr class="odd">
+<td>Product features</td>
+<td>Category, price, promotional flags</td>
+<td>Account for product-specific characteristics</td>
+</tr>
+<tr class="even">
+<td>External covariates</td>
+<td>Weather, events, competitor prices</td>
+<td>Include external factors affecting demand</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>The model predicts conditional quantiles: <span class="math display">\[
+q_\tau(t) = F^{-1}_{Y_t \mid X_t}(\tau)
+\]</span></p>
+<p>where <span class="math inline">\(X_t\)</span> contains information available when the forecast is issued. Training pairs <span class="math inline">\((y_t,x_t)\)</span> may be pooled across products.</p>
+</section>
+<section id="a-possible-neural-architecture" class="level3">
+<h3 class="anchored" data-anchor-id="a-possible-neural-architecture">A Possible Neural Architecture</h3>
+<p>Product embeddings can share information across related items, while recurrent or attention layers encode history and its interactions with numerical features. Such sharing may help products with little history when their relationships transfer. One possible architecture uses the same two branches as <a href="#sec-qnn-implementation" class="quarto-xref"><span>Section 21.2</span></a>.</p>
+<div id="fig-demand-architecture" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Product ID and category each pass through an embedding, sales history through an LSTM or Transformer; these and the numeric features enter feature fusion, giving h_t. Separately, the quantile level tau passes through a cosine embedding phi(tau). Both feed the quantile head g of h_t times phi(tau), which outputs the quantile forecast q(x_t, tau).">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-demand-architecture-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="fig/mermaid/21-qnn-demand-architecture.png" class="img-fluid figure-img" style="width:70.0%" alt="Product ID and category each pass through an embedding, sales history through an LSTM or Transformer; these and the numeric features enter feature fusion, giving h_t. Separately, the quantile level tau passes through a cosine embedding phi(tau). Both feed the quantile head g of h_t times phi(tau), which outputs the quantile forecast q(x_t, tau).">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-demand-architecture-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;21.3: A possible demand quantile architecture. Product embeddings, encoded sales history and numeric features are fused into <span class="math inline">\(h_t\)</span>; an independent branch embeds the requested quantile level <span class="math inline">\(\tau\)</span>, and the quantile head combines the two.
+</figcaption>
+</figure>
+</div>
+<p>In <a href="#fig-demand-architecture" class="quarto-xref">Figure&nbsp;<span>21.3</span></a>, the branch <span class="math inline">\(\phi(\tau)\)</span>, a cosine embedding as in <a href="#sec-qnn-implementation" class="quarto-xref"><span>Section 21.2</span></a>, receives only <span class="math inline">\(\tau\)</span>, independently of feature fusion. Training can sample products and historical forecast origins in mini-batches and minimize averaged pinball loss.</p>
+</section>
+<section id="an-instructional-linear-baseline" class="level3">
+<h3 class="anchored" data-anchor-id="an-instructional-linear-baseline">An Instructional Linear Baseline</h3>
+<p>The following simulation uses three products over two years. It includes positive trends, weekly and monthly seasonality, promotions on approximately 10% of days, and noise whose standard deviation grows with demand. The promotional increments range from 50 to 90 units. These patterns are stipulated by the simulator.</p>
+<p>Five linear quantile regressions are fitted separately at <span class="math inline">\(\tau\in\{0.1,0.3,0.5,0.7,0.9\}\)</span>, using product identifier, day, promotion, numerical day-of-week and day-of-month features, and 1-, 7-, and 30-day demand lags. Training covers days 31 to 640. The final 90 days are evaluated as rolling one-step forecasts: each day uses demand observed through the preceding day, including realized test-period lags, and assumes that day’s promotion is known before forecasting. The fitted coefficients remain fixed. These are not 90-day-ahead forecasts issued together on day 640.</p>
+<div class="cell" data-layout-align="center" data-null_prefix="true">
+<div class="cell-output-display">
+<div id="fig-demand-forecast" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-demand-forecast-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="21-qnn_files/figure-html/fig-demand-forecast-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" width="528">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-demand-forecast-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;21.4: Demand forecasting with linear quantile regression. Top: Historical demand with trend and seasonality. Bottom: Out-of-sample forecasts showing P10, P50, P90 quantiles (fan chart).
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>The held-out results are mixed. The P10-P90 interval has 79.6% coverage against a nominal 80%, while P30-P70 has 33.7% against 40%. The median forecast has mean absolute error 21.94 units. One near-nominal aggregate coverage rate does not establish calibration across quantiles, products, or promotional conditions.</p>
+<div id="tbl-demand-calibration" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-demand-calibration-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;21.4: Marginal quantile checks across all three products and rolling test days.
+</figcaption>
+<div aria-describedby="tbl-demand-calibration-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Quantile level</th>
+<th style="text-align: right;">Fraction of test demand below the fitted quantile</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">P10</td>
+<td style="text-align: right;">10.0%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">P30</td>
+<td style="text-align: right;">33.7%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">P50</td>
+<td style="text-align: right;">48.1%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">P70</td>
+<td style="text-align: right;">67.4%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">P90</td>
+<td style="text-align: right;">89.6%</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>The central levels in <a href="#tbl-demand-calibration" class="quarto-xref">Table&nbsp;<span>21.4</span></a> help locate the narrower interval’s undercoverage. Aggregation can hide product-specific errors: the 80% coverage is 74.4%, 84.4% and 80.0% for the three products. Calibration should also be checked by product and promotion status. Coverage measures how often observations fall inside an interval, while width measures its sharpness. A wide interval can cover well without being useful.</p>
+<p>The top panel of <a href="#fig-demand-forecast" class="quarto-xref">Figure&nbsp;<span>21.4</span></a> shows Product 1’s training demand and promotions. The bottom fan chart shows rolling forecasts: P50 is dashed, and the bands span P10-P90 and P30-P70. For an illustrative decision, suppose shortages cost nine times leftovers. The first test-day P90 forecast for Product 1 is about 135 units, giving a stock target of about 135 under the single-period assumptions. A whole-unit implementation and stock already on hand require corresponding adjustments. The undercoverage checks matter because an inaccurate P90 can change the intended service level and cost.</p>
+</section>
+</section>
+<section id="sec-qnn-generative" class="level2" data-number="21.4">
+<h2 data-number="21.4" class="anchored" data-anchor-id="sec-qnn-generative"><span class="header-section-number">21.4</span> From Densities to Quantiles: A Generative Approach</h2>
+<p>The same network can estimate a scalar posterior quantile. Generate a look-up table of simulated pairs <span class="math inline">\(\{\theta^{(i)},y^{(i)}\}_{i=1}^N\)</span> by drawing <span class="math inline">\(\theta^{(i)}\sim\pi(\theta)\)</span> and then <span class="math inline">\(y^{(i)}\sim p(y\mid\theta^{(i)})\)</span>. The latter step needs a simulator, not an evaluable likelihood. A deterministic forward map is also possible. <span class="citation" data-cites="polson2023generative">Polson and Sokolov (<a href="references.html#ref-polson2023generative" role="doc-biblioref">2023</a>)</span> develops this approach to Bayesian computation.</p>
+<p>Squared-error regression of <span class="math inline">\(\theta\)</span> on <span class="math inline">\(Y\)</span>, whether by kernel smoothing, nearest neighbors, or a neural network, targets the conditional mean <span class="math inline">\(\E{\theta\mid Y}\)</span>. This point estimate discards spread and shape, including multimodality. Here <span class="math inline">\(\theta\)</span> may represent a parameter or a latent state. To estimate scalar posterior quantiles, replace the response in our training objective by <span class="math inline">\(\theta\)</span> and the features by <span class="math inline">\(S(Y)\)</span>: <span class="math display">\[
+\mathcal{R}(\varphi)=\E[\theta,Y,\tau]{\rho_\tau\big(\theta-q_{\varphi}(S(Y),\tau)\big)},\qquad \tau\sim U(0,1),\quad \tau\perp(\theta,Y).
+\]</span> The joint expectation uses the prior and simulator. At each <span class="math inline">\((S(y),\tau)\)</span>, its population minimizer is the corresponding conditional quantile. If <span class="math inline">\(S\)</span> is sufficient, this is a quantile of <span class="math inline">\(\theta\mid Y=y\)</span>; otherwise it is a quantile of <span class="math inline">\(\theta\mid S(Y)=S(y)\)</span>, which may discard information. Independent uniform levels do not give a pointwise regression identity <span class="math inline">\(\theta^{(i)}=H(S(y^{(i)}),\tau^{(i)})\)</span>.</p>
+<p>Once trained, the scalar map can generate approximate posterior draws by evaluating it at fresh uniforms. The gain is <em>amortization</em>: an upfront simulation and training investment can make repeated inference fast for datasets represented by the training distribution. Training cost, simulator misspecification, summary information loss, and extrapolation must enter the comparison.</p>
+<p>The theoretical foundation for a random-input representation is the <em>noise outsourcing theorem</em> <span class="citation" data-cites="kallenberg1997foundations">(<a href="references.html#ref-kallenberg1997foundations" role="doc-biblioref">Kallenberg 1997</a>)</span>. For <span class="math inline">\((Y,\Theta)\)</span> taking values in standard Borel spaces, there is, on an enlarged probability space if necessary, a uniform variable <span class="math inline">\(\tau\)</span> independent of <span class="math inline">\(Y\)</span> and a measurable <span class="math inline">\(H\)</span> such that <span class="math display">\[
+(Y,\Theta)\stackrel{a.s.}{=}(Y,H(Y,\tau)).
+\]</span> If <span class="math inline">\(Y\)</span> and <span class="math inline">\(\Theta\)</span> are conditionally independent given a sufficient statistic <span class="math inline">\(S(Y)\)</span>, the representation can use <span class="math inline">\(H(S(Y),\tau)\)</span>. This is an existence result about a suitable coupling. It does not show that ordinary squared-error regression on independently paired noise learns a posterior sampler. For scalar <span class="math inline">\(\Theta\)</span>, the conditional quantile function supplies such a map, and pinball risk supplies its learning objective.</p>
+<div id="fig-transport-map" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Flow chart: data Y give statistics S(Y), independent noise Z gives embedding psi(Z), and both enter transport map H to generate a posterior draw.">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-transport-map-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="fig/mermaid/21-qnn-transport-map.png" class="img-fluid figure-img" style="width:65.0%" alt="Flow chart: data Y give statistics S(Y), independent noise Z gives embedding psi(Z), and both enter transport map H to generate a posterior draw.">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-transport-map-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;21.5: Transport map architecture for generative inference. Data <span class="math inline">\(Y\)</span> is summarized by <span class="math inline">\(S(Y)\)</span>, while latent noise <span class="math inline">\(Z\)</span> is embedded via <span class="math inline">\(\psi\)</span>. The transport function <span class="math inline">\(H\)</span> combines these inputs to generate an approximate posterior draw.
+</figcaption>
+</figure>
+</div>
+<p>In <a href="#fig-transport-map" class="quarto-xref">Figure&nbsp;<span>21.5</span></a>, the generic transport notation <span class="math inline">\(\psi(Z)\)</span> denotes the noise embedding; in our scalar quantile architecture this is <span class="math inline">\(\phi(\tau)\)</span>. For a general transport map, <span class="math inline">\(Z\)</span> may instead be a vector of uniforms or standard normal draws. A learned summary is not automatically sufficient. Under single-index and predictor-linearity assumptions, the result of <span class="citation" data-cites="brillinger2012generalized">Brillinger (<a href="references.html#ref-brillinger2012generalized" role="doc-biblioref">2012</a>)</span> can recover the index direction by ordinary least squares when the slope is nonzero; it does not guarantee sufficient summaries for arbitrary simulators. <span class="citation" data-cites="polson2024generative">Polson, Ruggeri, and Sokolov (<a href="references.html#ref-polson2024generative" role="doc-biblioref">2024</a>)</span> uses neural quantile maps for Bayesian decision problems.</p>
+<p>Scalar marginal quantiles alone do not specify multivariate dependence. For <span class="math inline">\(\theta=(\theta_1,\ldots,\theta_p)\)</span>, one option is an autoregressive sequence of conditional quantiles. With independent uniform levels, generate <span class="math display">\[
+\begin{aligned}
+\theta_1&amp;=F^{-1}_{\theta_1\mid y}(\tau_1),\\
+\theta_j&amp;=F^{-1}_{\theta_j\mid\theta_{1:j-1},y}(\tau_j),\qquad j=2,\ldots,p.
+\end{aligned}
+\]</span> Each component conditions on the data and previously generated components. The conditional factorization represents dependence without requiring normalized density outputs.</p>
+<section id="optional-measure-notation" class="level3">
+<h3 class="anchored" data-anchor-id="optional-measure-notation">Optional Measure Notation</h3>
+<p>Let <span class="math inline">\(P(dy\mid\theta)\)</span> denote the simulator’s conditional law and <span class="math inline">\(\Pi(d\theta\mid y)\)</span> the posterior. If the latter has a density relative to a measure <span class="math inline">\(\nu\)</span>, write <span class="math display">\[
+\Pi(d\theta\mid y)=\pi(\theta\mid y)\nu(d\theta).
+\]</span> The transport representation covers both likelihood-based models, <span class="math inline">\(P(dy\mid\theta)=p(y\mid\theta)\kappa(dy)\)</span>, and deterministic forward simulators <span class="math inline">\(y=f(\theta)\)</span>. Learning a scalar posterior or utility quantile uses simulated pairs from this joint model; it does not remove its assumptions.</p>
+</section>
+</section>
+<section id="sec-qnn-bayes-quantiles" class="level2" data-number="21.5">
+<h2 data-number="21.5" class="anchored" data-anchor-id="sec-qnn-bayes-quantiles"><span class="header-section-number">21.5</span> Bayes’ Rule for Quantiles</h2>
+<p><span class="citation" data-cites="parzen2004quantile">Parzen (<a href="references.html#ref-parzen2004quantile" role="doc-biblioref">2004</a>)</span> develops quantile-based approaches to statistical data modeling.</p>
+<p>Given a conditional CDF <span class="math inline">\(F_{\theta\mid y}\)</span>, define its generalized inverse by <span class="math display">\[
+Q_{\theta\mid y}(u)\defeq F^{-1}_{\theta\mid y}(u)=\inf\{t:F_{\theta\mid y}(t)\geq u\},\qquad 0&lt;u&lt;1.
+\]</span> It is non-decreasing and left-continuous. Inverse-CDF sampling gives <span class="math inline">\(Q_{\theta\mid y}(\tau)\sim p(\theta\mid y)\)</span> for <span class="math inline">\(\tau\sim U(0,1)\)</span>. Sorting posterior samples estimates this map on a probability grid; it does not make independent training targets equal to specified quantiles.</p>
+<p>Quantiles also compose under non-decreasing, left-continuous transformations <span class="math inline">\(h\)</span>. Writing <span class="math inline">\(Q_Y\)</span> for the quantile function of <span class="math inline">\(Y\)</span>, <span class="math display">\[
+Q_{h(Y)}(u)=h(Q_Y(u)).
+\]</span> This gives a compositional representation that a neural network may approximate.</p>
+<p>For a continuous, strictly increasing prior CDF <span class="math inline">\(F_\theta\)</span>, <span class="math inline">\(\theta=Q_\theta(F_\theta(\theta))\)</span> almost surely. Bayesian updating then has the representation <span class="math display">\[
+Q_{\theta\mid Y=y}(u)=Q_\theta(s),\qquad s=Q_{F_\theta(\theta)\mid Y=y}(u).
+\]</span></p>
+<p>When the posterior CDF is continuous, the transformed level satisfies: <span class="math display">\[
+u = F_{F_\theta(\theta) \mid Y=y}(s) = P(F_\theta(\theta) \leq s \mid Y=y) = P(\theta \leq Q_\theta(s) \mid Y=y) = F_{\theta \mid Y=y}(Q_\theta(s))
+\]</span></p>
+<p>The posterior quantile is the prior quantile composed with a data-dependent transformation of probability levels. This identity is a representation of updating, not by itself an algorithm for learning that transformation.</p>
+<div id="exm-qnn-wang" class="theorem example">
+<p><span class="theorem-title"><strong>Example 21.2 (Normal-Normal Model and Wang Distortion)</strong></span> The normal-normal conjugate model gives an analytic example of the updating identity. Its probability-level transformation has the form of a Wang distortion, connecting posterior updating with risk distortion in finance.</p>
+<p>Consider the model: <span class="math display">\[
+y_1, \ldots, y_n \mid \theta \sim N(\theta, \sigma^2)
+\]</span> <span class="math display">\[
+\theta \sim N(\mu,\alpha^2)
+\]</span></p>
+<p>The sufficient statistic for <span class="math inline">\(\theta\)</span> (assuming known <span class="math inline">\(\sigma^2\)</span>) is <span class="math inline">\(S(y) = \bar y = \frac{1}{n} \sum_{i=1}^n y_i\)</span>. Define <span class="math inline">\(t = \sigma^2 + n\alpha^2\)</span>. The posterior is <span class="math inline">\(\theta \mid y \sim N(\mu_*, \sigma_*^2)\)</span> with <span class="math display">\[
+\mu_* = \frac{\sigma^2 \mu + n\alpha^2\bar{y}}{t}, \quad \sigma^2_* = \frac{\alpha^2 \sigma^2}{t}
+\]</span></p>
+<p>The posterior and prior survival functions are related via a Wang distortion function: <span class="math display">\[
+1-\Phi(\theta; \mu_*,\sigma_*^2) = g(1 - \Phi(\theta; \mu, \alpha^2))
+\]</span> where <span class="math inline">\(\Phi(\cdot; \mu, \sigma^2)\)</span> denotes the normal CDF. The Wang distortion is: <span class="math display">\[
+g(p) = \Phi\left(\lambda_1 \Phi^{-1}(p) + \lambda\right)
+\]</span> with distortion parameters: <span class="math display">\[
+\lambda_1 = \frac{\alpha}{\sigma_*}, \quad \lambda = \frac{\alpha\lambda_1(n\bar{y}-n\mu)}{t}
+\]</span></p>
+<p>The form of <span class="math inline">\(g\)</span> follows by writing both normal survival functions in standardized coordinates. It is a location-and-scale extension of the normal-quantile distortions used in risk management <span class="citation" data-cites="wang2000class">(<a href="references.html#ref-wang2000class" role="doc-biblioref">Wang 2000</a>)</span>. Here its parameters depend on the observed sample mean and prior hyperparameters. In more complex models, a neural network can learn this distortion function <span class="math inline">\(g\)</span> directly from data, without requiring conjugacy.</p>
+<p><em>Numerical Example</em>: Consider prior <span class="math inline">\(\theta \sim N(0,5)\)</span> and data from <span class="math inline">\(y_i \sim N(3,10)\)</span> with <span class="math inline">\(n=100\)</span> observations. The posterior is <span class="math inline">\(\theta \mid y \sim N(2.941, 0.098)\)</span>, since the posterior precision is <span class="math inline">\(1/\alpha^2 + n/\sigma^2 = 1/5 + 100/10 = 10.2\)</span> and the posterior mean is <span class="math inline">\((n\bar y/\sigma^2)/10.2 = 30/10.2 = 2.941\)</span> for <span class="math inline">\(\bar y = 3\)</span>.</p>
+<div id="fig-wang" class="quarto-layout-panel">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-wang-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="quarto-layout-row">
+<div class="quarto-layout-cell-subref quarto-layout-cell" data-ref-parent="fig-wang" style="flex-basis: 33.3%;justify-content: flex-start;">
+<div id="fig-wang-a" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-subfloat-fig figure">
+<div aria-describedby="fig-wang-a-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="fig/wang.png" class="img-fluid figure-img" data-ref-parent="fig-wang">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-subfloat-caption quarto-subfloat-fig" id="fig-wang-a-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+(a) Model for simulated data.
+</figcaption>
+</figure>
+</div>
+</div>
+<div class="quarto-layout-cell-subref quarto-layout-cell" data-ref-parent="fig-wang" style="flex-basis: 33.3%;justify-content: flex-start;">
+<div id="fig-wang-b" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-subfloat-fig figure">
+<div aria-describedby="fig-wang-b-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="fig/wang2.png" class="img-fluid figure-img" data-ref-parent="fig-wang">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-subfloat-caption quarto-subfloat-fig" id="fig-wang-b-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+(b) Distortion Function <span class="math inline">\(g\)</span>
+</figcaption>
+</figure>
+</div>
+</div>
+<div class="quarto-layout-cell-subref quarto-layout-cell" data-ref-parent="fig-wang" style="flex-basis: 33.3%;justify-content: flex-start;">
+<div id="fig-wang-c" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-subfloat-fig figure">
+<div aria-describedby="fig-wang-c-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="fig/wang1.png" class="img-fluid figure-img" data-ref-parent="fig-wang">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-subfloat-caption quarto-subfloat-fig" id="fig-wang-c-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+(c) Survival Functions 1 - <span class="math inline">\(\Phi\)</span>.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-wang-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;21.6: The Normal-Normal learning model. Left: Prior, likelihood, and posterior densities. Center: The distortion function <span class="math inline">\(g\)</span> that transforms prior survival probabilities to posterior survival probabilities. Right: Survival functions showing how <span class="math inline">\(g\)</span> maps the prior tail probabilities to posterior tail probabilities.
+</figcaption>
+</figure>
+</div>
+</div>
+</section>
+<section id="sec-qnn-meu" class="level2" data-number="21.6">
+<h2 data-number="21.6" class="anchored" data-anchor-id="sec-qnn-meu"><span class="header-section-number">21.6</span> Maximum Expected Utility via Quantile Neural Networks</h2>
+<p>Recall from <a href="04-dec.html" class="quarto-xref"><span>Chapter 4</span></a> that optimal Bayesian decisions maximize expected utility: <span class="math display">\[
+d^\star(y)=\arg\max_d \E[\theta\mid y]{U(d,\theta)}=\arg\max_d\int U(d,\theta)p(\theta\mid y)d\theta.
+\]</span> Posterior samples can estimate this expectation without density estimation. When many datasets and candidate decisions must be evaluated, a trained utility-quantile map offers another amortized approximation. It concentrates the prediction target on a scalar utility rather than every component of a potentially high-dimensional parameter.</p>
+<p>For an integrable random variable <span class="math inline">\(U\)</span>, the quantile representation of its expectation is <span class="math display">\[
+\E{U}=\int_0^1F_U^{-1}(\tau)d\tau.
+\]</span> Thus, for each decision <span class="math inline">\(d\)</span>, <span class="math display">\[
+\E[\theta\mid y]{U(d,\theta)}=\int_0^1F^{-1}_{U\mid d,y}(\tau)d\tau.
+\]</span> Heavy utility tails still require adequate simulation and numerical resolution near the endpoints.</p>
+<section id="implementation-strategy" class="level3">
+<h3 class="anchored" data-anchor-id="implementation-strategy">Implementation Strategy</h3>
+<div id="res-meu-quantile-network">
+<p>Simulate prior/data pairs <span class="math inline">\((\theta^{(i)},y^{(i)})\)</span>, choose decisions independently of those pairs over the range of interest, and compute response targets <span class="math inline">\(U_d^{(i)}=U(d,\theta^{(i)})\)</span>. Draw independent uniform levels and minimize <span class="math display">\[
+L(\varphi)=\frac{1}{M}\sum_{i=1}^M\rho_{\tau_i}\big(U_{d_i}^{(i)}-q_{\varphi}(S(y^{(i)}),d_i,\tau_i)\big).
+\]</span> Here <span class="math inline">\(M\)</span> counts training tuples, possibly reusing simulated pairs across decisions. The utility is the training response, while <span class="math inline">\(S(y)\)</span>, <span class="math inline">\(d\)</span>, and <span class="math inline">\(\tau\)</span> are inputs. Given sufficient summaries and a successful fit, the network approximates <span class="math inline">\(F^{-1}_{U\mid d,y}(\tau)\)</span>. Numerically integrate it and optimize: <span class="math display">\[
+d^\star(y)\approx\arg\max_d\int_0^1q_{\varphi}(S(y),d,\tau)d\tau.
+\]</span></p>
+</div>
+<p>Utility functions often place high weight on tail events, which are risk scenarios of low posterior probability, so plain Monte Carlo spends most of its samples where the utility matters least. One architectural response is to incorporate the utility function <span class="math inline">\(U(d, \theta)\)</span> directly into the first layer of the network <span class="citation" data-cites="polson2024generative">(<a href="references.html#ref-polson2024generative" role="doc-biblioref">Polson, Ruggeri, and Sokolov 2024</a>)</span>, so that the network learns representations tuned to utility computation rather than to pure posterior approximation. Whether this saves computation compared with the two-step approach of posterior approximation followed by Monte Carlo integration is an empirical question. One network can cover many decisions when <span class="math inline">\(d\)</span> is an input, including simulator models with unavailable likelihoods. Its accuracy must be checked where the decision is sensitive to utility errors. Neither utility targeting nor uniform quantile sampling automatically gives more information about rare events than the training simulations contain.</p>
+</section>
+</section>
+<section id="sec-qnn-portfolio" class="level2" data-number="21.7">
+<h2 data-number="21.7" class="anchored" data-anchor-id="sec-qnn-portfolio"><span class="header-section-number">21.7</span> Portfolio Optimization with Quantile Neural Networks</h2>
+<p>This example, developed by <span class="citation" data-cites="polson2024generative">Polson, Ruggeri, and Sokolov (<a href="references.html#ref-polson2024generative" role="doc-biblioref">2024</a>)</span>, checks quantile integration against a known-parameter optimum. It validates the numerical decision calculation before adding posterior uncertainty.</p>
+<p>Consider exponential (CARA) utility of a normally distributed payoff <span class="math inline">\(W\)</span>, without leverage. In this stylized allocation model, <span class="math display">\[
+W(\omega)=(1-\omega)r_f+\omega R,\qquad R\sim N(\mu,\sigma^2).
+\]</span> Here <span class="math inline">\(\omega\in(0,1)\)</span> is the allocation weight, <span class="math inline">\(r_f\)</span> is the risk-free return, and <span class="math inline">\(\mu\)</span> and <span class="math inline">\(\sigma^2\)</span> describe the risky return. The utility is <span class="math display">\[
+U(W)=-e^{-\gamma W}.
+\]</span> The normal exponential moment gives expected utility <span class="math display">\[
+U(\omega)=\E{-e^{-\gamma W}}=-\exp\left\{-\gamma\{(1-\omega)r_f+\omega\mu\}+\frac12\gamma^2\omega^2\sigma^2\right\}.
+\]</span> When the optimum lies in <span class="math inline">\((0,1)\)</span>, it has the fractional-Kelly algebraic form <span class="math display">\[
+\omega^*=(\mu-r_f)/(\sigma^2\gamma).
+\]</span></p>
+<p>Parameter uncertainty could be included by drawing <span class="math inline">\((\mu,\sigma^2)\)</span> from a joint posterior before simulating payoffs. The displayed calculation fixes these parameters and does not demonstrate that extension.</p>
+<p>Reorder the expectation using utility quantiles: <span class="math display">\[
+\E{U(W)}=\int_0^1F^{-1}_{U(W)}(\tau)d\tau.
+\]</span> A quantile network can approximate this function, after which numerical integration and a grid search over <span class="math inline">\(\omega\)</span> approximate the optimum.</p>
+<p>Since <span class="math inline">\(U\)</span> is strictly increasing and invertible, utility and payoff quantiles satisfy <span class="math inline">\(F^{-1}_{Z_\omega}(\tau)=U(F^{-1}_{W_\omega}(\tau))\)</span>, where <span class="math inline">\(Z_\omega=U(W_\omega)\)</span>. Conversely, <span class="math inline">\(F^{-1}_{W_\omega}(\tau)=U^{-1}(F^{-1}_{Z_\omega}(\tau))\)</span>. This is the quantile composition property in <a href="#sec-qnn-bayes-quantiles" class="quarto-xref"><span>Section 21.5</span></a>.</p>
+<p>The decision variable <span class="math inline">\(\omega\)</span> affects the distribution of the returns. The utility only depends on the returns <span class="math inline">\(W\)</span>. Our quantile neural network solution is given by the following algorithm:</p>
+<ol type="1">
+<li>Simulate payoffs <span class="math inline">\(W^{(i)}\mid \omega^{(i)} \sim N((1-\omega^{(i)})r_f + \omega^{(i)}\mu, \sigma^2 (\omega^{(i)})^2)\)</span></li>
+<li>Calculate corresponding utilities <span class="math inline">\(Z^{(i)} = U(W^{(i)})\)</span></li>
+<li>Learn <span class="math inline">\(F_{Z_{\omega}}^{-1}\)</span> with a quantile NN</li>
+<li>Find the optimal portfolio weight <span class="math inline">\(\omega^\star\)</span> via <span class="math display">\[
+\E{Z_{\omega}} \approx \frac{1}{N}\sum_{i=1}^{N}F^{-1}_{Z_{\omega}}(u_i) \rightarrow \underset{\omega}{\mathrm{maximize}}
+\]</span></li>
+</ol>
+<section id="known-parameter-sanity-check" class="level3">
+<h3 class="anchored" data-anchor-id="known-parameter-sanity-check">Known-Parameter Sanity Check</h3>
+<p>Consider <span class="math inline">\(\omega \in (0,1)\)</span>, <span class="math inline">\(r_f = 0.05\)</span>, <span class="math inline">\(\mu=0.1\)</span>, <span class="math inline">\(\sigma=0.25\)</span>, <span class="math inline">\(\gamma = 2\)</span>. We have the closed-form fractional Kelly criterion solution <span class="math display">\[
+\omega^* = \frac{1}{\gamma}   \frac{ \mu - r_f}{ \sigma^2} = \frac{1}{2} \frac{ 0.1 - 0.05 }{ 0.25^2 } = 0.40
+\]</span> We can simulate the expected utility and compare with the closed-form solution.</p>
+<div id="fig-portfolio-qnn" class="quarto-layout-panel">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-portfolio-qnn-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="quarto-layout-row">
+<div class="quarto-layout-cell-subref quarto-layout-cell" data-ref-parent="fig-portfolio-qnn" style="flex-basis: 50.0%;justify-content: flex-start;">
+<div id="fig-portfolio-tau" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-subfloat-fig figure">
+<div aria-describedby="fig-portfolio-tau-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="fig/portfolio-tau-z.png" class="img-fluid figure-img" data-ref-parent="fig-portfolio-qnn">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-subfloat-caption quarto-subfloat-fig" id="fig-portfolio-tau-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+(a) Quantile function of utility <span class="math inline">\(Z = -\exp(-\gamma W)\)</span> with <span class="math inline">\(\gamma = 2\)</span> versus <span class="math inline">\(\tau\)</span>.
+</figcaption>
+</figure>
+</div>
+</div>
+<div class="quarto-layout-cell-subref quarto-layout-cell" data-ref-parent="fig-portfolio-qnn" style="flex-basis: 50.0%;justify-content: flex-start;">
+<div id="fig-portfolio-eu" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-subfloat-fig figure">
+<div aria-describedby="fig-portfolio-eu-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="fig/portfolio.png" class="img-fluid figure-img" data-ref-parent="fig-portfolio-qnn">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-subfloat-caption quarto-subfloat-fig" id="fig-portfolio-eu-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+(b) Expected utility integral as function of portfolio weight <span class="math inline">\(\omega\)</span>.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-portfolio-qnn-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;21.7: Portfolio utility integration. Left: sorted simulated utilities <span class="math inline">\(-\exp(-\gamma W)\)</span> plotted against probability levels, with <span class="math inline">\(\gamma=2\)</span> and <span class="math inline">\(\omega=0.1\)</span>. Right: utility integrals computed by the trapezoid rule across allocation weights (points, <span class="math inline">\(N=200{,}000\)</span> draws shared across weights) and the closed-form expected utility (curve). The dashed line is the analytic optimum <span class="math inline">\(\omega=0.4\)</span>. These plots check empirical quantile integration; they do not measure a trained network’s error or the effect of posterior parameter uncertainty.
+</figcaption>
+</figure>
+</div>
+</section>
+</section>
+<section id="sec-qnn-trend-filtering" class="level2" data-number="21.8">
+<h2 data-number="21.8" class="anchored" data-anchor-id="sec-qnn-trend-filtering"><span class="header-section-number">21.8</span> Optional Comparison: Quantile Trend Filtering</h2>
+<p>Trend filtering <span class="citation" data-cites="kim2009trend">(<a href="references.html#ref-kim2009trend" role="doc-biblioref">Kim et al. 2009</a>)</span> offers a nonlinear alternative for ordered, low-dimensional inputs. It estimates function values by penalizing discrete differences; <span class="citation" data-cites="polson2016mixtures">Polson and Scott (<a href="references.html#ref-polson2016mixtures" role="doc-biblioref">2016</a>)</span> develops related hierarchical representations through envelope duality.</p>
+<div id="res-quantile-trend-filtering">
+<p>For ordered inputs <span class="math inline">\(x_1&lt;\cdots&lt;x_n\)</span>, estimate <span class="math inline">\(f\)</span> by solving</p>
+<p><span class="math display">\[
+\min_{f} \sum_{i=1}^n \rho_\tau(y_i - f(x_i)) + \lambda \sum_{i=1}^{n-k} |\Delta^k f_i|
+\]</span></p>
+<p>Here <span class="math inline">\(\Delta^k\)</span> is the <span class="math inline">\(k\)</span>th finite-difference operator. On an equally spaced grid, <span class="math inline">\(k=1\)</span> gives piecewise constant fits, <span class="math inline">\(k=2\)</span> piecewise linear fits, and <span class="math inline">\(k=3\)</span> piecewise quadratic fits. For irregular inputs, differences should account for spacing; the simple code below instead penalizes differences by observation index.</p>
+<p>For <span class="math inline">\(k=2\)</span>, the penalty is <span class="math inline">\(\sum_{i=2}^{n-1}|f_{i+1}-2f_i+f_{i-1}|\)</span>. On a regular grid, with the appropriate spacing factor, it approximates <span class="math inline">\(\int|f''(x)|dx\)</span>. Smoothing splines instead penalize <span class="math inline">\(\int(f''(x))^2dx\)</span>. The <span class="math inline">\(\ell_1\)</span> penalty allows locally adaptive changes in slope.</p>
+<p>An asymmetric Laplace working likelihood <span class="citation" data-cites="yu2001bayesian">(<a href="references.html#ref-yu2001bayesian" role="doc-biblioref">Yu and Moyeed 2001</a>)</span> and Laplace priors on differences connect penalized check loss with posterior modes. With unit likelihood scale, a second-order specification is</p>
+<p><span class="math display">\[
+\begin{aligned}
+y_i &amp;\sim \text{AsymmetricLaplace}(f_i, \tau, 1) \\
+\Delta^2 f_i &amp;\sim \text{Laplace}(0, 1/\lambda) \quad \text{for } i = 2, \ldots, n-1
+\end{aligned}
+\]</span></p>
+<p>The asymmetric Laplace negative log likelihood is check loss up to scale and constants. With unpenalized level and slope, its posterior mode gives the penalized objective. This is a computational representation, not a claim that the observed errors must follow that distribution.</p>
+</div>
+<p>Data augmentation can support EM or Gibbs algorithms. Here we minimize the non-smooth objective directly, so the example does not demonstrate those computational advantages.</p>
+<p>We now demonstrate trend filtering for nonlinear quantile regression using synthetic data with both smooth regions and sharp transitions. For this small example we minimize the <span class="math inline">\(k = 2\)</span> objective with <span class="math inline">\(\lambda = 2\)</span> exactly, for <span class="math inline">\(\tau = 0.1, 0.5, 0.9\)</span>. Because <span class="math inline">\(\rho_\tau(z)+\rho_\tau(-z)=|z|\)</span>, each second difference enters as a pair of pseudo-observations at zero with weight <span class="math inline">\(\lambda\)</span>, and the problem is a linear quantile regression program that <code>quantreg::rq.fit</code> solves. A generic smooth optimizer such as <code>optim</code> stops far from the minimum of this non-smooth objective. <a href="#fig-trend-filtering-quantile" class="quarto-xref">Figure&nbsp;<span>21.8</span></a> shows the results.</p>
+<div class="cell" data-layout-align="center" data-null_prefix="true">
+<div class="cell-output-display">
+<div id="fig-trend-filtering-quantile" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-trend-filtering-quantile-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="21-qnn_files/figure-html/fig-trend-filtering-quantile-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" width="528">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-trend-filtering-quantile-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;21.8: Nonlinear quantile regression via trend filtering at <span class="math inline">\(\tau=0.1,0.5,0.9\)</span>. Each fit is piecewise linear with few changes of slope.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p><a href="#fig-trend-filtering-quantile" class="quarto-xref">Figure&nbsp;<span>21.8</span></a> shows the fitted 10th, 50th, and 90th percentiles and their nominal 80% band. On the same observations used for fitting, 69% lie strictly inside the band and 18% lie exactly on its edges, because each fit passes through some points. The fits have 9, 9 and 5 changes of slope. Penalty selection and the index-based difference approximation remain modeling choices; held-out check loss and coverage are needed to assess calibration.</p>
+<p>Trend filtering is useful when ordered inputs and adaptive piecewise polynomial fits make interpretation straightforward. Neural networks instead compose learned nonlinear features and can accommodate high-dimensional, unordered inputs. The choice depends on the structure and amount of data; neither method guarantees calibrated intervals.</p>
+</section>
+<section id="sec-qnn-rl" class="level2" data-number="21.9">
+<h2 data-number="21.9" class="anchored" data-anchor-id="sec-qnn-rl"><span class="header-section-number">21.9</span> Distributional Reinforcement Learning</h2>
+<p>Quantile neural networks also apply to reinforcement learning. Recall from <a href="09-rl.html" class="quarto-xref"><span>Chapter 9</span></a> that a policy <span class="math inline">\(\pi\)</span> is evaluated by its expected discounted return <span class="math inline">\(Q^\pi(s,a)=\E{R\mid s,a,\pi}\)</span>. Q-learning seeks optimal action values. <em>Distributional reinforcement learning</em> <span class="citation" data-cites="bellemare2017distributional">(<a href="references.html#ref-bellemare2017distributional" role="doc-biblioref">Bellemare, Dabney, and Munos 2017</a>)</span> models the return distribution, including randomness from rewards and transitions, rather than only its mean.</p>
+<p>A quantile network estimates <span class="math inline">\(F^{-1}_{R\mid s,a,\pi}(\tau)\)</span>. Expected returns follow from <span class="math display">\[
+Q^\pi(s,a)=\int_0^1F^{-1}_{R\mid s,a,\pi}(\tau)d\tau,
+\]</span> and a greedy improvement step chooses <span class="math display">\[
+\pi_{\mathrm{new}}(s)\in\arg\max_a\int_0^1F^{-1}_{R\mid s,a,\pi}(\tau)d\tau.
+\]</span> With learned approximations, this step alone is not a guarantee of an optimal policy.</p>
+<p>Return risk and learning uncertainty are different. A thoroughly known action that pays either zero or ten with equal probability has high return variance but offers little new information. A nearly deterministic action tried only once can have low outcome variance and substantial uncertainty about its mean. A learned return distribution alone does not identify epistemic uncertainty or justify exploration.</p>
+<p>For a fixed policy, discount factor below one, and finite relevant moments, the exact distributional Bellman evaluation operator contracts in the maximal Wasserstein metric over state-action pairs <span class="citation" data-cites="bellemare2017distributional">(<a href="references.html#ref-bellemare2017distributional" role="doc-biblioref">Bellemare, Dabney, and Munos 2017</a>)</span>. This does not give a generic convergence guarantee for greedy control with neural approximation. <span class="citation" data-cites="dabney2018implicit">Dabney et al. (<a href="references.html#ref-dabney2018implicit" role="doc-biblioref">2018</a>)</span> trains implicit quantile networks using a quantile Huber loss and reports Atari-57 results.</p>
+<p>Lower return quantiles can inform downside-sensitive decisions, but P10 is a lower-tail threshold, not the literal worst case. Higher quantiles instead emphasize upside. Weighting quantile levels through probability distortions connects to dual utility theory <span class="citation" data-cites="yaari1987dual">(<a href="references.html#ref-yaari1987dual" role="doc-biblioref">Yaari 1987</a>)</span>. Such risk-sensitive objectives require their own policy specification; changing the return summary does not automatically solve every utility-maximization problem.</p>
+</section>
+<section id="sec-qnn-discussion" class="level2" data-number="21.10">
+<h2 data-number="21.10" class="anchored" data-anchor-id="sec-qnn-discussion"><span class="header-section-number">21.10</span> Discussion and Summary</h2>
+<p>Quantile networks are useful when asymmetric costs select a quantile, when repeated conditional inference can reuse a simulation and training investment, or when a scalar utility distribution is the decision target. The pinball objective identifies conditional quantiles; integrating an integrable utility’s quantile function gives expected utility.</p>
+<p>The practical test is whether the learned quantiles support the intended decision. Check ordering, held-out pinball loss, coverage at several levels and within relevant groups, and sensitivity of the chosen action to approximation errors. Compare total simulation and training cost with repeated posterior computation. Simulator assumptions, summaries, tail resolution, and extrapolation remain limitations even when density estimation is unnecessary.</p>
+</section>
+<section id="exercises" class="level2 unnumbered">
+<h2 class="unnumbered anchored" data-anchor-id="exercises">Exercises</h2>
+<section id="pen-and-pencil" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="pen-and-pencil">Pen-and-Pencil</h3>
+<div id="exr-check-loss-quantiles" class="theorem exercise">
+<p><span class="theorem-title"><strong>Exercise 21.1 (Check Loss and Quantiles)</strong></span> The check loss (pinball loss) is defined as: <span class="math display">\[
+\rho_\tau(u) = u(\tau - I(u &lt; 0)) = \begin{cases} \tau u &amp; u \geq 0 \\ (\tau - 1)u &amp; u &lt; 0 \end{cases}
+\]</span></p>
+<ol type="a">
+<li>For <span class="math inline">\(\tau = 0.5\)</span>, show that <span class="math inline">\(\rho_{0.5}(u) = \frac{1}{2}|u|\)</span>, confirming that minimizing the check loss at <span class="math inline">\(\tau = 0.5\)</span> yields the median.</li>
+<li>For <span class="math inline">\(\tau = 0.25\)</span>, sketch <span class="math inline">\(\rho_{0.25}(u)\)</span> for <span class="math inline">\(u \in [-3, 3]\)</span>. Label the slopes for <span class="math inline">\(u &gt; 0\)</span> and <span class="math inline">\(u &lt; 0\)</span>.</li>
+<li>Show that the minimizer <span class="math inline">\(q_\tau = \arg\min_q \E{\rho_\tau(Y - q)}\)</span> is the <span class="math inline">\(\tau\)</span>-th quantile of <span class="math inline">\(Y\)</span> (assume <span class="math inline">\(Y\)</span> has a density <span class="math inline">\(f\)</span>). (Hint: differentiate the expected loss with respect to <span class="math inline">\(q\)</span> and set to zero.)</li>
+</ol>
+</div>
+<div id="exr-" class="theorem exercise">
+<p><span class="theorem-title"><strong>Exercise 21.2 (Quantile Representation of Expectations)</strong></span> The quantile representation theorem states that for any integrable random variable <span class="math inline">\(X\)</span> with quantile function <span class="math inline">\(F^{-1}\)</span>: <span class="math display">\[
+\E{X} = \int_0^1 F^{-1}(\tau) d\tau
+\]</span></p>
+<ol type="a">
+<li>Verify this identity for <span class="math inline">\(X \sim \text{Uniform}(a, b)\)</span> where <span class="math inline">\(F^{-1}(\tau) = a + (b-a)\tau\)</span>.</li>
+<li>Verify for <span class="math inline">\(X \sim \text{Exponential}(\lambda)\)</span> where <span class="math inline">\(F^{-1}(\tau) = -\frac{1}{\lambda}\log(1-\tau)\)</span>.</li>
+<li>Explain why this identity is useful for decision theory: if you can learn <span class="math inline">\(F^{-1}(\tau)\)</span> directly (via a quantile neural network), you can compute <span class="math inline">\(\E{U(d, \theta)}\)</span> without ever estimating the density <span class="math inline">\(f(\theta)\)</span>.</li>
+</ol>
+</div>
+<div id="exr-" class="theorem exercise">
+<p><span class="theorem-title"><strong>Exercise 21.3 (Non-Crossing Quantiles)</strong></span> Quantile regression estimates <span class="math inline">\(f_\tau(x)\)</span> for each <span class="math inline">\(\tau\)</span> independently. When using neural networks, this can lead to <em>crossing quantiles</em>: <span class="math inline">\(f_{\tau_1}(x) &gt; f_{\tau_2}(x)\)</span> for some <span class="math inline">\(x\)</span> even though <span class="math inline">\(\tau_1 &lt; \tau_2\)</span>.</p>
+<ol type="a">
+<li>Explain why crossing quantiles violate the definition of a valid CDF.</li>
+<li>Construct a simple example: suppose <span class="math inline">\(f_{0.25}(x) = 2 - x\)</span> and <span class="math inline">\(f_{0.75}(x) = 1 + 0.5x\)</span>. For what values of <span class="math inline">\(x\)</span> do the quantiles cross?</li>
+<li>Describe two approaches to prevent crossing: (i) a soft penalty during training, and (ii) a monotonic architecture constraint.</li>
+</ol>
+</div>
+<div id="exr-wasserstein-check-loss" class="theorem exercise">
+<p><span class="theorem-title"><strong>Exercise 21.4 (The 1-Wasserstein Distance and the Check Loss)</strong></span> <a href="#sec-qnn-implementation" class="quarto-xref"><span>Section 21.2</span></a> relates the check loss to the 1-Wasserstein (earth mover’s) distance between distributions: matching every target quantile makes the distance zero, but the chapter does not claim that minimizing the empirical check loss in a restricted network family minimizes the distance, nor that this makes quantile networks equivalent to Wasserstein GANs <span class="citation" data-cites="arjovsky2017wasserstein">(<a href="references.html#ref-arjovsky2017wasserstein" role="doc-biblioref">Arjovsky, Chintala, and Bottou 2017</a>)</span>. For random variables <span class="math inline">\(U, V\)</span> with quantile functions <span class="math inline">\(F_U^{-1}, F_V^{-1}\)</span>, the 1-Wasserstein distance is <span class="math display">\[
+W_1(U, V) = \int_0^1 \left| F_U^{-1}(\tau) - F_V^{-1}(\tau) \right| d\tau.
+\]</span> This exercise derives that formula and connects it to check-loss training.</p>
+<ol type="a">
+<li><p>Let <span class="math inline">\(U, V\)</span> be continuous with strictly increasing CDFs. For <span class="math inline">\(\tau \sim U(0,1)\)</span> define the <em>monotone coupling</em> <span class="math inline">\(\hat U = F_U^{-1}(\tau)\)</span>, <span class="math inline">\(\hat V = F_V^{-1}(\tau)\)</span>. Show that <span class="math inline">\(\hat U \overset{d}{=} U\)</span> and <span class="math inline">\(\hat V \overset{d}{=} V\)</span>, and that <span class="math inline">\(\E{|\hat U - \hat V|} = \int_0^1 |F_U^{-1}(\tau) - F_V^{-1}(\tau)| \, d\tau\)</span>.</p></li>
+<li><p>The 1-Wasserstein distance is <span class="math inline">\(W_1(U, V) = \inf_\pi \E[\pi]{|X - Y|}\)</span>, the infimum over all couplings <span class="math inline">\(\pi\)</span> (joint laws of <span class="math inline">\((X, Y)\)</span> with marginals <span class="math inline">\(X \sim U\)</span>, <span class="math inline">\(Y \sim V\)</span>). Using (a), explain why <span class="math inline">\(W_1(U, V) \le \int_0^1 |F_U^{-1}(\tau) - F_V^{-1}(\tau)| \, d\tau\)</span>, and give a short argument for why the monotone coupling is optimal, so the formula holds with equality <span class="citation" data-cites="levina2001earth">(<a href="references.html#ref-levina2001earth" role="doc-biblioref">Levina and Bickel 2001</a>)</span>.</p></li>
+<li><p>Compute <span class="math inline">\(W_1(U, V)\)</span> in closed form for <span class="math inline">\(U \sim \text{Unif}(0, 1)\)</span> and <span class="math inline">\(V \sim \text{Unif}(0.5, 2)\)</span>.</p></li>
+<li><p>Using <code>qnorm</code>, <code>qexp</code>, and <code>integrate()</code> in R, verify <span class="math inline">\(W_1(N(0,1), \text{Exp}(1)) \approx 1\)</span> and explain why this equals <span class="math inline">\(|\E{U} - \E{V}|\)</span> exactly. Then compute <span class="math inline">\(W_1(N(0,1), \text{Unif}(-\sqrt3, \sqrt3))\)</span>; these two distributions have equal means (both 0) and equal variances (both 1), yet you should find <span class="math inline">\(W_1 &gt; 0\)</span>.</p></li>
+<li><p>Using (b) and the fact from <a href="#exr-check-loss-quantiles" class="quarto-xref">Exercise&nbsp;<span>21.1</span></a> (c) that <span class="math inline">\(q_\tau = \arg\min_q \E{\rho_\tau(U - q)}\)</span>, explain in two or three sentences why matching <span class="math inline">\(F_U^{-1}(\tau)\)</span> pointwise in <span class="math inline">\(\tau\)</span> drives <span class="math inline">\(W_1\)</span> between the fitted and true distributions to zero, and why <span class="math inline">\(W_1\)</span> <span class="citation" data-cites="arjovsky2017wasserstein">(<a href="references.html#ref-arjovsky2017wasserstein" role="doc-biblioref">Arjovsky, Chintala, and Bottou 2017</a>)</span>, unlike KL- or JS-divergence, stays finite and informative when the two distributions have non-overlapping support.</p></li>
+</ol>
+</div>
+<div id="exr-wang-distortion" class="theorem exercise">
+<p><span class="theorem-title"><strong>Exercise 21.5 (Wang Distortion: Verifying Bayes’ Rule for Quantiles)</strong></span> <a href="#sec-qnn-bayes-quantiles" class="quarto-xref"><span>Section 21.5</span></a> shows that Bayesian updating can be written entirely as a composition of quantile functions. The Normal-Normal Model and Wang Distortion example (<a href="#exm-qnn-wang" class="quarto-xref">Example&nbsp;<span>21.2</span></a>) works this out in closed form: for prior <span class="math inline">\(\theta \sim N(\mu,\alpha^2)\)</span> and data <span class="math inline">\(y_1,\ldots,y_n \mid \theta \sim N(\theta,\sigma^2)\)</span>, the posterior and prior survival functions are related by <span class="math display">\[
+1 - \Phi(\theta;\mu_*,\sigma_*^2) = g\big(1-\Phi(\theta;\mu,\alpha^2)\big), \qquad g(p) = \Phi(\lambda_1 \Phi^{-1}(p) + \lambda),
+\]</span> with <span class="math inline">\(\lambda_1 = \alpha/\sigma_*\)</span>, <span class="math inline">\(\lambda = \alpha\lambda_1(n\bar y - n\mu)/t\)</span>, and <span class="math inline">\(t = \sigma^2 + n\alpha^2\)</span>.</p>
+<p>Use the chapter’s own parameters: prior <span class="math inline">\(\theta \sim N(0,5)\)</span> (so <span class="math inline">\(\mu = 0\)</span>, <span class="math inline">\(\alpha^2 = 5\)</span>), data variance <span class="math inline">\(\sigma^2 = 10\)</span>, <span class="math inline">\(n = 100\)</span>, and (for concreteness) sample mean <span class="math inline">\(\bar y = 3\)</span>, the data-generating mean.</p>
+<ol type="a">
+<li>Compute <span class="math inline">\(t\)</span>, the posterior mean <span class="math inline">\(\mu_*\)</span>, and the posterior variance <span class="math inline">\(\sigma_*^2\)</span> using <span class="math inline">\(\mu_* = (\sigma^2\mu + n\alpha^2\bar y)/t\)</span> and <span class="math inline">\(\sigma_*^2 = \alpha^2\sigma^2/t\)</span>.</li>
+<li>Compute the distortion parameters <span class="math inline">\(\lambda_1\)</span> and <span class="math inline">\(\lambda\)</span>.</li>
+<li>Verify the distortion identity numerically at <span class="math inline">\(p = 0.05\)</span> and <span class="math inline">\(p = 0.10\)</span>. For each <span class="math inline">\(p\)</span>, find <span class="math inline">\(\theta_p\)</span> solving <span class="math inline">\(1-\Phi(\theta_p;\mu,\alpha^2) = p\)</span> (i.e., <span class="math inline">\(\theta_p = \mu + \alpha\Phi^{-1}(1-p)\)</span>), then check that <span class="math inline">\(1-\Phi(\theta_p;\mu_*,\sigma_*^2)\)</span> agrees with <span class="math inline">\(g(p) = \Phi(\lambda_1\Phi^{-1}(p)+\lambda)\)</span>.</li>
+<li>The general quantile Bayes’ rule states <span class="math inline">\(Q_{\theta \mid Y=y}(u) = Q_\theta(s)\)</span> where <span class="math inline">\(s = Q_{F(\theta) \mid Y=y}(u)\)</span>. In a sentence or two, explain why the Wang distortion <span class="math inline">\(g\)</span> is exactly this composition specialized to the normal-normal case, and why a quantile neural network can still represent it once conjugacy is lost.</li>
+</ol>
+</div>
+<div id="exr-newsvendor-fractile" class="theorem exercise">
+<p><span class="theorem-title"><strong>Exercise 21.6 (The Newsvendor Problem and the Critical Fractile)</strong></span> <a href="#sec-qnn-forecasting" class="quarto-xref"><span>Section 21.3</span></a> frames inventory decisions as a choice of which demand quantile to target: the optimal target <span class="math inline">\(F^{-1}_{D\mid x}(c_u/(c_u+c_o))\)</span>, which is <span class="math inline">\(P_{50}\)</span> only for equal unit costs, and for products where stockouts are far more costly than excess inventory, “the optimal policy may target <span class="math inline">\(P_{70}\)</span> or <span class="math inline">\(P_{80}\)</span>,” while low-margin perishable goods should “target <span class="math inline">\(P_{30}\)</span> or <span class="math inline">\(P_{40}\)</span>.” This exercise derives that rule directly from the check-loss identity of <a href="#exr-check-loss-quantiles" class="quarto-xref">Exercise&nbsp;<span>21.1</span></a>.</p>
+<p>A retailer chooses an order quantity <span class="math inline">\(q\)</span> before observing demand <span class="math inline">\(D\)</span>. Understocking (<span class="math inline">\(D&gt;q\)</span>) costs <span class="math inline">\(c_u\)</span> per unit of unmet demand (lost margin and goodwill); overstocking (<span class="math inline">\(D&lt;q\)</span>) costs <span class="math inline">\(c_o\)</span> per unit of unsold inventory (markdown, holding, disposal). The expected cost of ordering <span class="math inline">\(q\)</span> units is <span class="math display">\[
+C(q) = \E{c_u(D-q)^+ + c_o(q-D)^+}, \qquad x^+ \defeq \max(x,0).
+\]</span></p>
+<ol type="a">
+<li>Show that <span class="math inline">\(C(q) = (c_u+c_o)\,\E{\rho_\tau(D-q)}\)</span> for <span class="math inline">\(\tau = c_u/(c_u+c_o)\)</span>, where <span class="math inline">\(\rho_\tau\)</span> is the check loss of <a href="#exr-check-loss-quantiles" class="quarto-xref">Exercise&nbsp;<span>21.1</span></a>. (Split into the cases <span class="math inline">\(D \geq q\)</span> and <span class="math inline">\(D &lt; q\)</span>, and match coefficients using <span class="math inline">\(\rho_\tau(u) = \tau u\)</span> for <span class="math inline">\(u \geq 0\)</span> and <span class="math inline">\(\rho_\tau(u) = (\tau-1)u\)</span> for <span class="math inline">\(u&lt;0\)</span>.)</li>
+<li>Using <a href="#exr-check-loss-quantiles" class="quarto-xref">Exercise&nbsp;<span>21.1</span></a> (c) (<span class="math inline">\(q_\tau = \arg\min_q \E{\rho_\tau(Y-q)}\)</span> is the <span class="math inline">\(\tau\)</span>-th quantile of <span class="math inline">\(Y\)</span>), conclude that the cost-minimizing order quantity is the <em>critical fractile</em> <span class="math inline">\(q^\star = F_D^{-1}(\tau)\)</span> with <span class="math inline">\(\tau = c_u/(c_u+c_o)\)</span>.</li>
+<li>A high-margin electronics item with a long replenishment lead time has <span class="math inline">\(c_u = \$40\)</span> per unit (lost sale plus goodwill) and <span class="math inline">\(c_o = \$10\)</span> per unit (markdown to clear excess). Compute <span class="math inline">\(\tau\)</span> and check that it falls in the chapter’s suggested <span class="math inline">\(P_{70}\)</span>-<span class="math inline">\(P_{80}\)</span> range.</li>
+<li>A perishable, low-margin grocery item has <span class="math inline">\(c_u = \$3\)</span> and <span class="math inline">\(c_o = \$7\)</span>. Compute <span class="math inline">\(\tau\)</span> and check that it falls in the chapter’s suggested <span class="math inline">\(P_{30}\)</span>-<span class="math inline">\(P_{40}\)</span> range.</li>
+<li>If demand for each item is <span class="math inline">\(D \sim N(500,100^2)\)</span> units, find the optimal order quantity <span class="math inline">\(q^\star\)</span> for both products.</li>
+</ol>
+</div>
+<div id="exr-" class="theorem exercise">
+<p><span class="theorem-title"><strong>Exercise 21.7 (True/False: Quantile Neural Networks)</strong></span> &nbsp;</p>
+<ol type="a">
+<li><p>The check loss at <span class="math inline">\(\tau = 0.5\)</span> is equivalent to the absolute error loss.</p></li>
+<li><p>Quantile regression requires specifying a parametric likelihood for the data.</p></li>
+<li><p>The quantile function <span class="math inline">\(F^{-1}(\tau)\)</span> uniquely determines the distribution of a random variable.</p></li>
+<li><p>In the noise outsourcing theorem, any posterior <span class="math inline">\(p(\theta \mid y)\)</span> can be represented as <span class="math inline">\(\theta = H(y, \tau)\)</span> where <span class="math inline">\(\tau \sim U(0,1)\)</span>.</p></li>
+<li><p>Trend filtering with an <span class="math inline">\(\ell_1\)</span> penalty on second differences produces piecewise linear estimates.</p></li>
+</ol>
+</div>
+</section>
+<section id="computing" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="computing">Computing</h3>
+<div id="exr-" class="theorem exercise">
+<p><span class="theorem-title"><strong>Exercise 21.8 (Quantile Regression on mtcars)</strong></span> Use the <code>mtcars</code> dataset to explore quantile regression. We deliberately use the raw linear model <code>mpg ~ disp</code> here, rather than the chapter’s <code>log(mpg) ~ log(disp)</code> specification, to keep the fitted quantile lines interpretable directly in the original units.</p>
+<ol type="a">
+<li>Implement the check loss function <span class="math inline">\(\rho_\tau(u) = u(\tau - I(u &lt; 0))\)</span> in R.</li>
+<li>For the linear model <code>mpg ~ disp</code>, estimate quantile regression coefficients at <span class="math inline">\(\tau \in \{0.1, 0.25, 0.5, 0.75, 0.9\}\)</span> by minimizing the sum of check losses using <code>optim()</code>.</li>
+<li>Plot the data with all five quantile regression lines overlaid. Include the OLS line for comparison.</li>
+<li>At what displacement value is the gap between the 10th and 90th percentile widest? (Because the fitted quantile lines are linear in displacement, the gap <span class="math inline">\(q_{0.9}(x) - q_{0.1}(x)\)</span> is itself affine in <span class="math inline">\(x\)</span>, so its maximum over the observed range necessarily occurs at one of the two endpoints, not an interior point.) What does this tell you about heteroskedasticity?</li>
+</ol>
+</div>
+<div id="exr-" class="theorem exercise">
+<p><span class="theorem-title"><strong>Exercise 21.9 (Heteroskedastic Quantile Estimation)</strong></span> Simulate data with known heteroskedasticity and verify that quantile regression captures the conditional distribution.</p>
+<ol type="a">
+<li>Generate <span class="math inline">\(n = 500\)</span> observations: <span class="math inline">\(x_i \sim U(0, 4)\)</span>, <span class="math inline">\(y_i = \sin(x_i) + \sigma(x_i) \cdot \varepsilon_i\)</span>, where <span class="math inline">\(\sigma(x) = 0.1 + 0.3x\)</span> and <span class="math inline">\(\varepsilon_i \sim N(0,1)\)</span>.</li>
+<li>Compute the true conditional quantiles: <span class="math inline">\(Q_\tau(x) = \sin(x) + \sigma(x) \cdot \Phi^{-1}(\tau)\)</span>.</li>
+<li>Fit quantile regression with a polynomial of degree 4 at <span class="math inline">\(\tau \in \{0.05, 0.5, 0.95\}\)</span>. Plot the estimated quantile curves alongside the true curves.</li>
+<li>What fraction of observations falls below the estimated 5th percentile curve? Is it close to 5%?</li>
+</ol>
+</div>
+<div id="exr-trend-filter-cv" class="theorem exercise">
+<p><span class="theorem-title"><strong>Exercise 21.10 (Choosing the Trend-Filtering Smoothing Parameter by Cross-Validation)</strong></span> <a href="#sec-qnn-trend-filtering" class="quarto-xref"><span>Section 21.8</span></a> fits nonlinear quantile regression by trend filtering, <span class="math display">\[
+\min_f \sum_{i=1}^n \rho_\tau(y_i - f(x_i)) + \lambda \sum_{i=2}^{n-1} |f_{i+1} - 2f_i + f_{i-1}|,
+\]</span> the <span class="math inline">\(k = 2\)</span> (piecewise-linear) case, but simply fixes <span class="math inline">\(\lambda = 2\)</span>. Like any penalty parameter, <span class="math inline">\(\lambda\)</span> trades bias against variance and should be tuned. This exercise selects it by cross-validation using the chapter’s own check loss.</p>
+<ol type="a">
+<li><p>With <code>set.seed(1)</code>, simulate <span class="math inline">\(n = 150\)</span> points <span class="math inline">\(x_i \sim U(0, 10)\)</span> from a piecewise-linear mean with a single kink, <span class="math inline">\(f_{\text{true}}(x) = 0.5x\)</span> for <span class="math inline">\(x &lt; 5\)</span> and <span class="math inline">\(f_{\text{true}}(x) = 2.5 + 3(x - 5)\)</span> for <span class="math inline">\(x \ge 5\)</span>, with <span class="math inline">\(y_i = f_{\text{true}}(x_i) + \varepsilon_i\)</span>, <span class="math inline">\(\varepsilon_i \sim N(0, 0.5^2)\)</span>.</p></li>
+<li><p>Building the second-difference operator as a matrix <code>D2()</code> with rows <span class="math inline">\((1, -2, 1)\)</span> and solving the quantile regression linear program of the chapter with <code>quantreg::rq.fit</code>, fit the <span class="math inline">\(k = 2\)</span> trend filter at <span class="math inline">\(\tau = 0.5\)</span> for <span class="math inline">\(\lambda \in \{0.01, 0.1, 1, 3, 10, 30, 100\}\)</span>. Plot the fitted curves for three representative <span class="math inline">\(\lambda\)</span> against the data and <span class="math inline">\(f_{\text{true}}\)</span>.</p></li>
+<li><p>Using 5-fold cross-validation (with <code>set.seed(2)</code> for the folds), fit on 4/5 of the points and evaluate the out-of-fold average check loss <span class="math inline">\(\rho_{0.5}\)</span> on the held-out points, predicting each held-out <span class="math inline">\(x\)</span> by linear interpolation (<code>approx</code>) of the fitted <span class="math inline">\(f_i\)</span>. Report the CV score for each <span class="math inline">\(\lambda\)</span> and the selected <span class="math inline">\(\hat\lambda\)</span>.</p></li>
+<li><p>Repeat the CV at <span class="math inline">\(\tau = 0.1\)</span> and <span class="math inline">\(\tau = 0.9\)</span>. Does the same <span class="math inline">\(\lambda\)</span> minimize the CV loss at all three levels?</p></li>
+<li><p>Relate the shape of the CV-loss-versus-<span class="math inline">\(\lambda\)</span> curve to the two failure modes: interpolating the noise (small <span class="math inline">\(\lambda\)</span>) versus smoothing across the kink (large <span class="math inline">\(\lambda\)</span>).</p></li>
+</ol>
+</div>
+<div id="exr-cosine-embedding-tau" class="theorem exercise">
+<p><span class="theorem-title"><strong>Exercise 21.11 (Cosine Embeddings for the Quantile Level)</strong></span> <a href="#sec-qnn-implementation" class="quarto-xref"><span>Section 21.2</span></a> represents a quantile network as <span class="math inline">\(F^{-1}(\tau, x) = g(\psi(x) \circ \phi(\tau))\)</span>, where <span class="math inline">\(\circ\)</span> is the Hadamard (element-wise) product and <span class="math inline">\(\phi\)</span> is the cosine embedding <span class="math inline">\(\phi_j(\tau) = \mathrm{ReLU}\left(\sum_{i=0}^{n-1} \cos(\pi i \tau) w_{ij} + b_j\right)\)</span>. A single such network handles all quantile levels at once, unlike the separate per-<span class="math inline">\(\tau\)</span> fits of the previous exercises.</p>
+<ol type="a">
+<li><p>In R, implement <span class="math inline">\(\phi(\tau)\)</span> with <span class="math inline">\(n = 8\)</span> cosine frequencies and embedding dimension <span class="math inline">\(m = 6\)</span>, weights <span class="math inline">\(w_{ij} \sim N(0, 0.3^2)\)</span> and biases <span class="math inline">\(b_j \sim N(0, 0.3^2)\)</span> fixed by a seed. Plot each <span class="math inline">\(\phi_j(\tau)\)</span> over <span class="math inline">\(\tau \in (0, 1)\)</span>.</p></li>
+<li><p>Build the implicit network <span class="math inline">\(f(\tau, x) = w^\top(\psi(x) \circ \phi(\tau)) + b\)</span>, where <span class="math inline">\(\psi(x)\)</span> is a one-hidden-layer network (<span class="math inline">\(1 \to m\)</span>, <span class="math inline">\(\tanh\)</span>) with its own weights. Simulate the chapter’s synthetic example with <code>set.seed(7)</code>: <span class="math inline">\(x \sim U(-1, 1)\)</span>, <span class="math inline">\(y \mid x \sim N\big(\sin(\pi x)/(\pi x),\ \exp(1 - x)/10\big)\)</span>, <span class="math inline">\(n = 400\)</span>.</p></li>
+<li><p>Train <span class="math inline">\(f\)</span> by minimizing <span class="math inline">\(\sum_{k=1}^{9} \sum_i \rho_{\tau_k}(y_i - f(\tau_k, x_i))\)</span> jointly over <span class="math inline">\(\tau_k \in \{0.1, 0.2, \ldots, 0.9\}\)</span> with <code>optim()</code>. Separately fit 9 explicit networks, one per <span class="math inline">\(\tau_k\)</span>, each a small <span class="math inline">\(\psi_k\)</span> (<span class="math inline">\(1 \to m\)</span>, <span class="math inline">\(\tanh\)</span>) plus readout, with no shared <span class="math inline">\(\phi\)</span>.</p></li>
+<li><p>Count the free parameters of the implicit network and of the 9 explicit networks combined.</p></li>
+<li><p>Evaluate both at the untrained level <span class="math inline">\(\tau = 0.37\)</span>: the implicit network computes <span class="math inline">\(\phi(0.37)\)</span> directly, while the explicit approach must linearly interpolate its <span class="math inline">\(\tau = 0.3\)</span> and <span class="math inline">\(\tau = 0.4\)</span> fits. Compare both to the true quantile <span class="math inline">\(f_\tau(x) = \sin(\pi x)/(\pi x) + \Phi^{-1}(\tau)\sqrt{\exp(1 - x)/10}\)</span> on a grid of <span class="math inline">\(x\)</span>. Which comparison is more meaningful: the raw prediction error, or the fact that the explicit approach has no native way to answer at <span class="math inline">\(\tau = 0.37\)</span> at all?</p></li>
+</ol>
+</div>
+<div id="exr-portfolio-kelly-qnn" class="theorem exercise">
+<p><span class="theorem-title"><strong>Exercise 21.12 (Portfolio Optimization via Quantile Neural Networks: Verifying the Kelly Criterion)</strong></span> <a href="#sec-qnn-portfolio" class="quarto-xref"><span>Section 21.7</span></a> finds the optimal portfolio weight <span class="math inline">\(\omega\)</span> without ever specifying a closed-form expected-utility function: (1) simulate the payoff <span class="math inline">\(W\)</span> given <span class="math inline">\(\omega\)</span>, (2) transform it into a utility <span class="math inline">\(Z=U(W)\)</span>, (3) estimate the quantile function <span class="math inline">\(F^{-1}_{Z_\omega}\)</span>, and (4) integrate over <span class="math inline">\(\tau\)</span> to obtain <span class="math inline">\(\E{Z_\omega}\)</span>, then maximize over <span class="math inline">\(\omega\)</span>. Because the chapter’s example uses CARA utility and normally distributed payoffs <span class="math inline">\(W\)</span>, a closed-form fractional-Kelly solution is also available, which makes the algorithm self-checking: implemented correctly, it should recover the closed-form optimum.</p>
+<p>Use the chapter’s own numbers: <span class="math inline">\(r_f = 0.05\)</span>, <span class="math inline">\(\mu=0.1\)</span>, <span class="math inline">\(\sigma=0.25\)</span>, <span class="math inline">\(\gamma=2\)</span>, so that <span class="math inline">\(U(W)=-e^{-\gamma W}\)</span> and <span class="math inline">\(W(\omega) = (1-\omega)r_f+\omega R\)</span> with <span class="math inline">\(R \sim N(\mu,\sigma^2)\)</span>.</p>
+<ol type="a">
+<li>Set a seed. For each <span class="math inline">\(\omega\)</span> on a grid over <span class="math inline">\((0,1)\)</span> (e.g., step <span class="math inline">\(0.01\)</span>), simulate <span class="math inline">\(N\)</span> draws (e.g., <span class="math inline">\(N=200{,}000\)</span>) of <span class="math inline">\(W(\omega) \mid \omega \sim N\big((1-\omega)r_f+\omega\mu,\ \sigma^2\omega^2\big)\)</span> and compute <span class="math inline">\(Z^{(i)} = U(W^{(i)})\)</span>.</li>
+<li>Sort the simulated <span class="math inline">\(Z^{(i)}\)</span> for each <span class="math inline">\(\omega\)</span>. The sorted values approximate the quantile function <span class="math inline">\(F^{-1}_{Z_\omega}(\tau)\)</span> at <span class="math inline">\(\tau \approx k/N\)</span> for the <span class="math inline">\(k\)</span>-th smallest value, standing in for the quantile neural network of step 3 of the chapter’s algorithm.</li>
+<li>Using the trapezoid rule, integrate the sorted values over <span class="math inline">\(\tau \in (0,1)\)</span> to estimate <span class="math inline">\(\E{Z_\omega} = \int_0^1 F_{Z_\omega}^{-1}(\tau)\, d\tau\)</span> for every <span class="math inline">\(\omega\)</span> on the grid.</li>
+<li>Report <span class="math inline">\(\hat\omega^\star = \arg\max_\omega \widehat{\E{Z_\omega}}\)</span> and compare it to the chapter’s closed-form <span class="math inline">\(\omega^\star = (\mu-r_f)/(\sigma^2\gamma)\)</span>.</li>
+<li>Reusing the same underlying standard-normal draws for every <span class="math inline">\(\omega\)</span> (common random numbers) rather than drawing a fresh sample at each grid point makes <span class="math inline">\(\widehat{\E{Z_\omega}}\)</span> much smoother in <span class="math inline">\(\omega\)</span>. Explain why, and why this matters for the reliability of the grid search in (d).</li>
+</ol>
+</div>
+
+
+<div id="refs" class="references csl-bib-body hanging-indent" data-entry-spacing="0" role="list" style="display: none">
+<div id="ref-ansari2025chronos2" class="csl-entry" role="listitem">
+Ansari, Abdul Fatir et al. 2025. <span>“Chronos-2: From Univariate to Universal Forecasting.”</span> <a href="https://arxiv.org/abs/2510.15821">https://arxiv.org/abs/2510.15821</a>.
+</div>
+<div id="ref-arjovsky2017wasserstein" class="csl-entry" role="listitem">
+Arjovsky, Martin, Soumith Chintala, and Léon Bottou. 2017. <span>“Wasserstein Generative Adversarial Networks.”</span> <em>Proceedings of the 34th International Conference on Machine Learning</em>, 214–23.
+</div>
+<div id="ref-barron1993universal" class="csl-entry" role="listitem">
+Barron, Andrew R. 1993. <span>“Universal Approximation Bounds for Superpositions of a Sigmoidal Function.”</span> <em>IEEE Transactions on Information Theory</em> 39 (3): 930–45.
+</div>
+<div id="ref-bellemare2017distributional" class="csl-entry" role="listitem">
+Bellemare, Marc G., Will Dabney, and Rémi Munos. 2017. <span>“A Distributional Perspective on Reinforcement Learning.”</span> In <em>Proceedings of the 34th International Conference on Machine Learning</em>, 70:449–58. Proceedings of Machine Learning Research. PMLR.
+</div>
+<div id="ref-brillinger2012generalized" class="csl-entry" role="listitem">
+Brillinger, David R. 2012. <span>“A <span>Generalized Linear Model With</span> <span>‘<span>Gaussian</span>’</span> <span>Regressor Variables</span>.”</span> In <em>Selected <span>Works</span> of <span>David Brillinger</span></em>, edited by Peter Guttorp and David Brillinger, 589–606. Selected <span>Works</span> in <span>Probability</span> and <span>Statistics</span>. New York, NY: Springer.
+</div>
+<div id="ref-cannon2018noncrossing" class="csl-entry" role="listitem">
+Cannon, Alex J. 2018. <span>“Non-Crossing Nonlinear Regression Quantiles by Monotone Composite Quantile Regression Neural Network, with Application to Rainfall Extremes.”</span> <em>Stochastic Environmental Research and Risk Assessment</em> 32 (11): 3207–25.
+</div>
+<div id="ref-chernozhukov2010quantile" class="csl-entry" role="listitem">
+Chernozhukov, Victor, Iván Fernández-Val, and Alfred Galichon. 2010. <span>“Quantile and <span>Probability Curves Without Crossing</span>.”</span> <em>Econometrica : Journal of the Econometric Society</em> 78 (3): 1093–1125.
+</div>
+<div id="ref-dabney2018implicit" class="csl-entry" role="listitem">
+Dabney, Will, Georg Ostrovski, David Silver, and Rémi Munos. 2018. <span>“Implicit <span>Quantile Networks</span> for <span>Distributional Reinforcement Learning</span>.”</span> arXiv. <a href="https://arxiv.org/abs/1806.06923">https://arxiv.org/abs/1806.06923</a>.
+</div>
+<div id="ref-dabney2017distributional" class="csl-entry" role="listitem">
+Dabney, Will, Mark Rowland, Marc G. Bellemare, and Rémi Munos. 2017. <span>“Distributional <span>Reinforcement Learning</span> with <span>Quantile Regression</span>.”</span> arXiv. <a href="https://arxiv.org/abs/1710.10044">https://arxiv.org/abs/1710.10044</a>.
+</div>
+<div id="ref-kallenberg1997foundations" class="csl-entry" role="listitem">
+Kallenberg, Olav. 1997. <em>Foundations of <span>Modern Probability</span></em>. 2nd ed. edition. Springer.
+</div>
+<div id="ref-kim2009trend" class="csl-entry" role="listitem">
+Kim, Seung-Jean, Kwangmoo Koh, Stephen Boyd, and Dimitry Gorinevsky. 2009. <span>“<span class="math inline">\(\ell_1\)</span> Trend Filtering.”</span> <em>SIAM Review</em> 51 (2): 339–60. <a href="https://doi.org/10.1137/070690274">https://doi.org/10.1137/070690274</a>.
+</div>
+<div id="ref-koenker2005quantile" class="csl-entry" role="listitem">
+Koenker, Roger. 2005. <em>Quantile <span>Regression</span></em>. Econometric <span>Society Monographs</span>. Cambridge: Cambridge University Press.
+</div>
+<div id="ref-koenker1978regression" class="csl-entry" role="listitem">
+Koenker, Roger, and Gilbert Bassett Jr. 1978. <span>“Regression Quantiles.”</span> <em>Econometrica : Journal of the Econometric Society</em> 46 (1): 33–50.
+</div>
+<div id="ref-levina2001earth" class="csl-entry" role="listitem">
+Levina, Elizaveta, and Peter Bickel. 2001. <span>“The Earth Mover’s Distance Is the Mallows Distance: <span>Some</span> Insights from Statistics.”</span> In <em>Proceedings Eighth <span>IEEE</span> International Conference on Computer Vision. <span>ICCV</span> 2001</em>, 2:251–56. IEEE.
+</div>
+<div id="ref-parzen2004quantile" class="csl-entry" role="listitem">
+Parzen, Emanuel. 2004. <span>“Quantile <span>Probability</span> and <span>Statistical Data Modeling</span>.”</span> <em>Statistical Science</em> 19 (4): 652–62.
+</div>
+<div id="ref-polson2024generative" class="csl-entry" role="listitem">
+Polson, Nicholas G., Fabrizio Ruggeri, and Vadim Sokolov. 2024. <span>“Generative <span>Bayesian Computation</span> for <span>Maximum Expected Utility</span>.”</span> <em>Entropy. An International and Interdisciplinary Journal of Entropy and Information Studies</em> 26 (12): 1076.
+</div>
+<div id="ref-polson2016mixtures" class="csl-entry" role="listitem">
+Polson, Nicholas G., and James G. Scott. 2016. <span>“Mixtures, <span>Envelopes</span> and <span>Hierarchical Duality</span>.”</span> <em>Journal of the Royal Statistical Society Series B: Statistical Methodology</em> 78 (4): 701–27.
+</div>
+<div id="ref-polson2023generative" class="csl-entry" role="listitem">
+Polson, Nicholas G., and Vadim Sokolov. 2023. <span>“Generative <span>AI</span> for <span>Bayesian Computation</span>.”</span> <a href="https://arxiv.org/abs/2305.14972">https://arxiv.org/abs/2305.14972</a>.
+</div>
+<div id="ref-salinas2019deepar" class="csl-entry" role="listitem">
+Salinas, David, Valentin Flunkert, and Jan Gasthaus. 2019. <span>“<span>DeepAR</span>: <span>Probabilistic Forecasting</span> with <span>Autoregressive Recurrent Networks</span>.”</span> <em>arXiv:1704.04110 [Cs, Stat]</em>, February, 1181–91. <a href="https://doi.org/10.1016/j.ijforecast.2019.07.001">https://doi.org/10.1016/j.ijforecast.2019.07.001</a>.
+</div>
+<div id="ref-wang2000class" class="csl-entry" role="listitem">
+Wang, Shaun S. 2000. <span>“A Class of Distortion Operators for Pricing Financial and Insurance Risks.”</span> <em>The Journal of Risk and Insurance</em> 67 (1): 15–36. <a href="https://doi.org/10.2307/253675">https://doi.org/10.2307/253675</a>.
+</div>
+<div id="ref-wen2017multihorizon" class="csl-entry" role="listitem">
+Wen, Ruofeng, Kari Torkkola, Balakrishnan Narayanaswamy, and Dhruv Madeka. 2017. <span>“A Multi-Horizon Quantile Recurrent Forecaster.”</span> <a href="https://arxiv.org/abs/1711.11053">https://arxiv.org/abs/1711.11053</a>.
+</div>
+<div id="ref-yaari1987dual" class="csl-entry" role="listitem">
+Yaari, Menahem E. 1987. <span>“The <span>Dual Theory</span> of <span>Choice</span> Under <span>Risk</span>.”</span> <em>Econometrica : Journal of the Econometric Society</em> 55 (1): 95–115.
+</div>
+<div id="ref-yu2001bayesian" class="csl-entry" role="listitem">
+Yu, Keming, and Rana A. Moyeed. 2001. <span>“Bayesian Quantile Regression.”</span> <em>Statistics &amp; Probability Letters</em> 54 (4): 437–47. <a href="https://doi.org/10.1016/S0167-7152(01)00124-9">https://doi.org/10.1016/S0167-7152(01)00124-9</a>.
+</div>
+</div>
+</section>
+</section>
+<section id="footnotes" class="footnotes footnotes-end-of-document" role="doc-endnotes">
+<hr>
+<ol>
+<li id="fn1"><p>Posterior Monte Carlo does not require fitting a posterior density estimator. The computational comparison in the opening concerns repeated posterior computation across datasets, which may use an evaluable likelihood or a simulator.<a href="#fnref1" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn2"><p>Efficiency here means possible savings after reusing an upfront simulation and training investment, not a universal advantage. The learned map inherits the prior, simulator, summaries, and training distribution. Scalar quantiles do not by themselves encode multivariate dependence. The expectation in the opening identity is conditional on <span class="math inline">\(y\)</span> and assumes <span class="math inline">\(\E{|f(\theta)|\mid y}&lt;\infty\)</span>.<a href="#fnref2" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+</ol>
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/vsokolov\.org\/bayes_ai_deep_learning\/");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="./20-sgd.html" class="pagination-link" aria-label="Gradient Descent">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Gradient Descent</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="./22-cnn.html" class="pagination-link" aria-label="Convolutional Neural Networks">
+        <span class="nav-page-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">Convolutional Neural Networks</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

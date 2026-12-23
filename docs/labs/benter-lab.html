@@ -1,0 +1,1756 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif;background:#fafafa}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>Benter Betting Lab</title>
+<script>window.MathJax = { tex: { inlineMath: [["\\(", "\\)"]], displayMath: [["\\[", "\\]"]] }, chtml: { scale: 1, matchFontHeight: false }, options: { enableMenu: false } };</script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-mml-chtml.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: Part I has six numbered cards, each a plot area with a 340px control rail (one column under 900px): market calibration, alpha correction, full conditional logit, Kelly growth, one-race Kelly allocation, held-out backtest; then Part II (cards 7-10: draw, variable selection, edge by era, honest backtest on 2013-17), then lesson notes and class exercises. Data comes from the sibling benter-data.js (Part I) and benter-hk-data.js (Part II). */
+:root {
+  --bg: #eceff3;
+  --surface: #ffffff;
+  --board: #f7f8fa;
+  --ink: #17212c;
+  --muted: #5a6674;
+  --line: #d3d9e0;
+  --grid: #e3e7ec;
+  --accent: #2257b0;
+  --on-accent: #ffffff;
+  --ball: #c9811a;
+  --curve: #c23a2e;
+  --peg: #3a4654;
+  --point: #3a4654;
+  --fit: #0e7f73;
+  --coinA: #0e7f73;
+  --coinB: #7a4fc4;
+  --font-display: "Bricolage Grotesque", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f141a; --surface: #161d25; --board: #121920; --ink: #e5eaf0; --muted: #98a4b1;
+    --line: #2a3440; --grid: #1f2831; --accent: #6b9ff0; --on-accent: #0b1320; --ball: #f0aa3c; --curve: #ff7466; --peg: #b8c3cf;
+    --point: #b8c3cf; --fit: #3cc7b4; --coinA: #3cc7b4; --coinB: #b596f2;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f141a; --surface: #161d25; --board: #121920; --ink: #e5eaf0; --muted: #98a4b1;
+  --line: #2a3440; --grid: #1f2831; --accent: #6b9ff0; --on-accent: #0b1320; --ball: #f0aa3c; --curve: #ff7466; --peg: #b8c3cf;
+  --point: #b8c3cf; --fit: #3cc7b4; --coinA: #3cc7b4; --coinB: #b596f2;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.5; }
+.wrap { max-width: 1180px; margin: 0 auto; padding-inline: clamp(16px, 3vw, 32px); padding-block: 28px 48px; display: flex; flex-direction: column; gap: 24px; }
+
+header { display: flex; flex-direction: column; gap: 6px; max-width: 76ch; }
+.eyebrow { font-family: var(--font-mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(30px, 4.6vw, 46px); line-height: 1.05; margin: 0; letter-spacing: -.01em; text-wrap: balance; }
+.lead { margin: 4px 0 0; color: var(--muted); font-size: 16px; }
+a.back { font-size: 13px; color: var(--accent); text-decoration: none; align-self: flex-start; margin-top: 2px; }
+a.back:hover { text-decoration: underline; }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+.src { margin: 0; font-size: 13px; color: var(--muted); max-width: 84ch; }
+.src a { color: var(--accent); }
+
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: clamp(16px, 2.5vw, 22px); min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+.card > h2 { font-family: var(--font-display); font-size: clamp(21px, 2.8vw, 26px); line-height: 1.15; margin: 0; text-wrap: balance; }
+.card > .intro { margin: 0; max-width: 92ch; }
+.grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 18px; align-items: start; }
+@media (max-width: 900px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 760px) { .split { grid-template-columns: minmax(0, 1fr); } }
+.colstack { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+
+.board { position: relative; background: var(--board); border: 1px solid var(--line); border-radius: 10px; padding: 12px; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.board canvas { display: block; width: 100%; touch-action: pan-y; }
+.board h3 { font-family: var(--font-display); font-size: 16px; margin: 0; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--muted); padding: 0 4px; }
+.legend span { display: inline-flex; align-items: center; gap: 7px; }
+.sw { width: 14px; height: 10px; border-radius: 2px; background: var(--accent); display: inline-block; flex: none; }
+.sw.dot { width: 10px; border-radius: 50%; }
+.sw.line { height: 0; border-top: 2.5px solid var(--accent); border-radius: 0; background: none; }
+.sw.dash { height: 0; border-top: 2px dashed var(--muted); border-radius: 0; background: none; }
+.tip { position: absolute; pointer-events: none; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 13px; line-height: 1.45; box-shadow: 0 6px 20px rgba(0,0,0,.12); white-space: nowrap; font-variant-numeric: tabular-nums; z-index: 5; }
+.tip b { font-family: var(--font-display); }
+
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.group { display: flex; flex-direction: column; gap: 9px; min-width: 0; }
+.group + .group { border-top: 1px solid var(--line); padding-top: 14px; }
+.label { font-family: var(--font-mono); font-size: 11px; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
+
+.btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.btns .wide { grid-column: 1 / -1; }
+button { font: inherit; font-weight: 700; font-size: 14px; border-radius: 8px; padding: 8px 10px; cursor: pointer; border: 1px solid var(--line); background: var(--board); color: var(--ink); transition: background .15s, border-color .15s; line-height: 1.25; }
+button:hover { border-color: var(--accent); }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+button:disabled { opacity: .5; cursor: default; }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button { border: 0; border-radius: 0; background: transparent; font-size: 13px; padding: 7px 4px; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+.slider { display: flex; flex-direction: column; gap: 3px; }
+.slider .top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.slider label { font-weight: 700; font-size: 14px; }
+.slider output { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 14px; color: var(--accent); white-space: nowrap; }
+input[type=range] { width: 100%; accent-color: var(--accent); }
+select, input[type=number] { font: inherit; font-size: 14px; color: var(--ink); background: var(--board); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; min-width: 0; max-width: 100%; }
+input[type=number] { font-family: var(--font-mono); width: 100%; }
+.field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.field label { font-weight: 700; font-size: 14px; }
+.row2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.hint { font-size: 12.5px; color: var(--muted); margin: 0; }
+
+.mini { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 13.5px; }
+.mini th, .mini td { padding: 5px 6px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.mini th:first-child, .mini td:first-child { text-align: left; white-space: normal; padding-left: 0; }
+.mini thead th { font-family: var(--font-mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 400; }
+.mini td { font-family: var(--font-mono); }
+.mini td:first-child { font-family: var(--font-body); }
+.mini tr:last-child td { border-bottom: 0; }
+.mini .pub { color: var(--curve); } .mini .mod { color: var(--accent); } .mini .ful { color: var(--fit); }
+.mini .pos { color: var(--fit); font-weight: 600; } .mini .neg { color: var(--muted); }
+.vlist { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 3px 14px; font-size: 13.5px; }
+.vlist li { display: flex; gap: 8px; align-items: baseline; }
+.vlist b { font-family: var(--font-mono); font-size: 12px; width: 1.1em; text-align: center; color: var(--muted); flex: none; }
+.vlist b.on { color: var(--accent); }
+.vlist li.off span { text-decoration: line-through; color: var(--muted); }
+.mini .up { color: var(--fit); font-weight: 600; } .mini .dn { color: var(--curve); font-weight: 600; }
+#btTab th:first-child, #btTab td:first-child { min-width: 150px; }
+.mini tr.hl td { background: var(--board); }
+#simTab td:first-child { white-space: nowrap; }
+.scroll { overflow-x: auto; max-width: 100%; }
+.big { font-family: var(--font-display); font-size: 28px; font-weight: 700; line-height: 1.05; font-variant-numeric: tabular-nums; color: var(--accent); }
+.kv { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 10px; font-size: 13.5px; }
+.kv span:nth-child(even) { font-family: var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+.callout { background: var(--board); border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 8px; padding: 10px 12px; font-size: 14px; }
+.callout.warn { border-left-color: var(--ball); }
+.callout p { margin: 0; } .callout p + p { margin-top: 6px; }
+.formula { font-family: var(--font-mono); font-size: 13.5px; background: var(--board); border: 1px solid var(--line); border-radius: 6px; padding: 7px 10px; overflow-x: auto; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.formula + .formula { margin-top: 6px; }
+.chip { display: inline-block; font-family: var(--font-mono); font-size: 11px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 0 7px; white-space: nowrap; }
+.err { color: var(--curve); font-weight: 700; }
+
+.notes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 900px) { .notes { grid-template-columns: minmax(0, 1fr); } }
+.note { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; min-width: 0; }
+.note h2 { font-family: var(--font-display); font-size: 19px; margin: 0 0 6px; text-wrap: balance; }
+.note p { margin: 0 0 8px; }
+.note ul { margin: 0 0 8px; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+.try { background: transparent; border: 1px dashed var(--line); border-radius: 12px; padding: 16px 18px; }
+.try h2 { font-family: var(--font-display); font-size: 19px; margin: 0 0 6px; }
+.try ol { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; max-width: 88ch; }
+@media (prefers-reduced-motion: reduce) { button { transition: none; } }
+.tex { background: var(--board); border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; overflow-x: auto; overflow-y: hidden; margin: 6px 0 8px; }
+.tex mjx-container[display="true"] { margin: 6px 0 !important; }
+mjx-container { font-size: 105%; }
+.part { display: flex; flex-direction: column; gap: 10px; max-width: 92ch; padding-top: 18px; border-top: 2px solid var(--line); }
+.part h2 { font-family: var(--font-display); font-size: clamp(24px, 3.2vw, 32px); line-height: 1.1; margin: 0; text-wrap: balance; }
+.part p { margin: 0; }
+.eq .m mjx-container { font-size: 100%; }
+</style>
+</head><body>
+
+
+<div class="wrap">
+  <header>
+    <span class="eyebrow">Polson–Sokolov Lab · Betting markets</span>
+    <h1>Benter Betting Lab</h1>
+    <p class="lead">Bill Benter turned Hong Kong win payouts into probabilities, corrected the crowd's biases with a conditional logit model, and sized bets with the Kelly criterion. Part I reruns each step on 73,722 horses in 5,885 races from 1997–2005: check how well the odds forecast, fit the correction yourself, size bets, and test the strategy on races the model has not seen. Part II follows Nick Polson's refit of Benter's full two-stage model on forty seasons, 1979–2018: how much the starting gate matters, which of 23 handicapping variables a model needs, and why the edge that was there in the 1990s has gone.</p>
+    <a class="back" href="index.html">← All labs</a>
+    <p class="src">Based on the case study “Benter’s Betting Strategy” (V. Sokolov), which reproduces Benter’s computer handicapping paper as annotated by <a href="https://actamachina.com/posts/annotated-benter-paper">Acta Machina</a>; see Polson and Sokolov, <i>Bayes, Artificial Intelligence, and Deep Learning</i>, <a href="https://vsokolov.org/html/_book/04-dec.html">Chapter 4</a> (Kelly criterion). Data: Hong Kong Jockey Club races 1997–2005 (<a href="https://www.kaggle.com/datasets/gdaley/hkracing">Kaggle gdaley/hkracing</a>). Part II is based on N. Polson, “The Benter model on Hong Kong racing: post position, variable selection and the vanishing edge” (notes, October 2026), with Hong Kong Jockey Club results 1979–2018 from <a href="https://github.com/eprochasson/horserace_data">eprochasson/horserace_data</a>; see Benter (1994) and Bolton and Chapman (1986).</p>
+  </header>
+
+  <p class="callout warn" id="loadErr" hidden>The race data file (benter-data.js) did not load, so the charts cannot be drawn. It must sit next to this page.</p>
+
+  <!-- 1 -->
+  <section class="card" aria-labelledby="h1s">
+    <span class="eyebrow">1 · The market as a forecaster</span>
+    <h2 id="h1s">Payouts are forecasts. Are they calibrated?</h2>
+    <p class="intro">Each horse's final win payout O is the number of dollars paid back per $1 bet, stake included. Racetracks call O the odds, but it is not the odds \(p/(1-p)\). The implied probability is \(p = 1/O\), normalised so the field sums to 1. Then horses are grouped by that probability, and each group's actual win rate is compared with the forecast. Points on the 45° line mean the crowd is calibrated.</p>
+    <div class="grid">
+      <div class="board">
+        <h3 id="calTitle">Calibration: 20 equal-sized groups of horses</h3>
+        <canvas id="cvCal" role="img" aria-label="Calibration plot of actual win rate against implied probability"></canvas>
+        <div class="tip" hidden></div>
+        <div class="legend" id="calLegend">
+          <span><i class="sw dot"></i>Actual win rate (±1.96 SE)</span>
+          <span><i class="sw dash"></i>45° line: forecast = outcome</span>
+        </div>
+        <p class="hint" id="calNote"></p>
+      </div>
+      <aside class="panel">
+        <div class="group">
+          <span class="label" id="viewL">Group horses by</span>
+          <div class="seg" role="group" aria-labelledby="viewL">
+            <button id="viewBins" aria-pressed="true">Probability (20 bins)</button>
+            <button id="viewRank" aria-pressed="false">Betting rank</button>
+          </div>
+        </div>
+        <div class="group">
+          <span class="label">Try one price</span>
+          <div class="field"><label for="oddsIn">Quoted win payout O</label><input type="number" id="oddsIn" min="1" max="99" step="0.1" value="3.5"></div>
+          <div class="kv" id="oddsOut"></div>
+        </div>
+        <div class="group">
+          <span class="label">The track's cut</span>
+          <div class="kv" id="bookKV"></div>
+        </div>
+      </aside>
+    </div>
+    <div class="split">
+      <div class="colstack">
+        <span class="label">Favourite-longshot bias by venue (the favourite in every race)</span>
+        <div class="scroll"><table class="mini" id="venueTab">
+          <thead><tr><th>Venue</th><th>Races</th><th>Avg field</th><th>Fav wins</th><th>Implied</th><th>Bias</th></tr></thead><tbody></tbody>
+        </table></div>
+      </div>
+      <div class="colstack">
+        <span class="label">Calibration by betting rank (1 = favourite)</span>
+        <div class="scroll"><table class="mini" id="rankTab">
+          <thead><tr><th>Rank</th><th>Horses</th><th>Actual</th><th>Implied</th><th>Error</th></tr></thead><tbody></tbody>
+        </table></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 -->
+  <section class="card" aria-labelledby="h2s">
+    <span class="eyebrow">2 · Correcting the crowd</span>
+    <h2 id="h2s">One parameter, fitted by maximum likelihood</h2>
+    <p class="intro">Benter's public-only model raises every horse's crowd chance to a power and renormalises within the race: \(c_i \propto p_i^{\alpha} = \exp(\alpha \log p_i)\). With \(\alpha = 1\) nothing changes. With \(\alpha &gt; 1\) the gaps widen and probability moves from longshots to favourites. Drag \(\alpha\) and watch the negative log-likelihood of the observed winners.</p>
+    <div class="grid">
+      <div class="colstack">
+        <div class="board">
+          <h3>Negative log-likelihood of the winners, relative to the best \(\alpha\)</h3>
+          <canvas id="cvNll" role="img" aria-label="Negative log-likelihood as a function of alpha"></canvas>
+          <div class="tip" hidden></div>
+          <div class="legend">
+            <span><i class="sw line"></i>−log L(α) − min</span>
+            <span><i class="sw dot" style="background:var(--curve)"></i>MLE α̂</span>
+            <span><i class="sw dot" style="background:var(--ball)"></i>Your α</span>
+            <span><i class="sw dash"></i>1.92: edge of the 95% likelihood interval</span>
+          </div>
+        </div>
+        <div class="split">
+          <div class="board">
+            <h3 id="exTitle">Example race</h3>
+            <canvas id="cvEx" role="img" aria-label="Public and adjusted probabilities for each horse in the example race"></canvas>
+            <div class="tip" hidden></div>
+            <div class="legend">
+              <span><i class="sw" style="background:var(--curve)"></i>Public p</span>
+              <span><i class="sw"></i>Adjusted c at your α</span>
+            </div>
+          </div>
+          <div class="board">
+            <h3>Calibration before and after</h3>
+            <canvas id="cvCal2" role="img" aria-label="Calibration of public and adjusted probabilities"></canvas>
+            <div class="tip" hidden></div>
+            <div class="legend">
+              <span><i class="sw dot" style="background:var(--curve)"></i>Before (public)</span>
+              <span><i class="sw dot"></i>After (your α)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <aside class="panel">
+        <div class="group">
+          <div class="slider"><div class="top"><label for="alpha">α, power on the crowd chance</label><output id="alphaOut" for="alpha">1.000</output></div>
+            <input type="range" id="alpha" min="0.75" max="1.4" step="0.005" value="1.06"></div>
+          <div class="btns">
+            <button id="alphaMle" class="primary">Set α to the MLE</button>
+            <button id="alphaOne">α = 1 (no change)</button>
+            <button id="exNew" class="wide">Show another race</button>
+          </div>
+        </div>
+        <div class="group">
+          <span class="label">Fit</span>
+          <div class="kv" id="alphaKV"></div>
+        </div>
+        <div class="group">
+          <span class="label">Brier score, all horses (lower is better)</span>
+          <div class="scroll"><table class="mini" id="brier2">
+            <thead><tr><th>Forecast</th><th>Brier</th><th>Gain</th></tr></thead><tbody></tbody>
+          </table></div>
+          <p class="hint">Gain = percent reduction from the raw public Brier score.</p>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- 3 -->
+  <section class="card" aria-labelledby="h3s">
+    <span class="eyebrow">3 · Adding fundamentals</span>
+    <h2 id="h3s">The full combined model: a softmax over the field</h2>
+    <p class="intro">Now add four fundamental factors next to the log crowd chance \(\log p\): the jockey's and trainer's past win rates (from earlier races only), the starting gate (standardised within the race, positive = outside) and the horse's rating relative to the field, per 10 points. The model is a conditional logit, fitted here by Newton–Raphson on every race with a single winner.</p>
+    <div class="tex">\[ \begin{aligned} c_i &amp;= \frac{\exp(\eta_i)}{\sum_{k \text{ in race}} \exp(\eta_k)},\\ \eta &amp;= \alpha\cdot\log p + \beta_J\cdot\text{jockey} + \beta_T\cdot\text{trainer} + \beta_D\cdot\text{draw} + \beta_R\cdot\text{rating}/10 \end{aligned} \]</div>
+    <div class="grid">
+      <div class="colstack">
+        <div class="scroll"><table class="mini" id="coefTab">
+          <thead><tr><th>Parameter</th><th>Estimate</th><th>SE</th><th>z</th><th>Public-only fit</th></tr></thead><tbody></tbody>
+        </table></div>
+        <div class="split">
+          <div class="board">
+            <h3 id="cal3Title">Calibration of the full model</h3>
+            <canvas id="cvCal3" role="img" aria-label="Calibration of the full combined model"></canvas>
+            <div class="tip" hidden></div>
+            <div class="legend"><span><i class="sw dot" style="background:var(--fit)"></i>Full model, 20 bins</span><span><i class="sw dash"></i>45° line</span></div>
+          </div>
+          <div class="colstack">
+            <span class="label" id="cmpLabel">Model comparison</span>
+            <div class="scroll"><table class="mini" id="cmpTab">
+              <thead><tr><th>Model</th><th>Brier</th><th>Gain</th><th>Log-loss</th></tr></thead><tbody></tbody>
+            </table></div>
+            <div class="callout" id="lrBox"></div>
+            <div class="callout" id="signBox"></div>
+          </div>
+        </div>
+      </div>
+      <aside class="panel">
+        <div class="group">
+          <span class="label" id="evalL">Evaluate on</span>
+          <div class="seg" role="group" aria-labelledby="evalL">
+            <button id="evIn" aria-pressed="true">All races (in-sample)</button>
+            <button id="evOut" aria-pressed="false">Later races</button>
+          </div>
+          <div class="field"><label for="cutSel">Training period (share of race dates)</label>
+            <select id="cutSel"><option value="0.6">First 60%</option><option value="0.7">First 70%</option><option value="0.8" selected>First 80%</option><option value="0.9">First 90%</option></select></div>
+          <p class="hint" id="cutNote"></p>
+        </div>
+        <div class="group">
+          <span class="label">Newton–Raphson</span>
+          <button id="refit" class="primary">Refit the model</button>
+          <div class="scroll"><table class="mini" id="iterTab">
+            <thead><tr><th>Step</th><th>−log L</th><th>max |Δβ|</th></tr></thead><tbody></tbody>
+          </table></div>
+          <p class="hint" id="fitTime"></p>
+        </div>
+        <div class="group">
+          <span class="label">Summary of this page</span>
+          <div class="scroll"><table class="mini" id="repTab">
+            <thead><tr><th>Quantity</th><th>Value</th></tr></thead><tbody></tbody>
+          </table></div>
+          <p class="hint">Rule for dead heats: the 12 races with two winners are left out of every likelihood,, and both co-winners count as wins in Brier scores and calibration.</p>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- 4 -->
+  <section class="card" aria-labelledby="h4s">
+    <span class="eyebrow">4 · Betting with Kelly</span>
+    <h2 id="h4s">How much to bet when you have an edge</h2>
+    <p class="intro">For a bet that pays \(b\) to 1 and wins with probability \(p\), the Kelly fraction \(f^* = (bp - q)/b\) maximises the long-run growth rate of the bankroll, \(g(f) = p\cdot\log(1 + bf) + q\cdot\log(1 - f)\). Bet more than \(f^*\) and growth falls; near \(2f^*\) it drops to about zero (exactly zero when the edge is small). The simulator plays the same coin flips for four bettors who stake ¼, ½, 1 and 2 times Kelly.</p>
+    <div class="grid">
+      <div class="colstack">
+        <div class="board">
+          <h3>Bankroll paths, log scale (median solid, 5th percentile dashed)</h3>
+          <canvas id="cvSim" role="img" aria-label="Simulated log-wealth paths for four Kelly fractions"></canvas>
+          <div class="tip" hidden></div>
+          <div class="legend" id="simLegend"></div>
+        </div>
+        <div class="split">
+          <div class="board">
+            <h3>Growth per bet \(g(f)\)</h3>
+            <canvas id="cvG" role="img" aria-label="Expected log growth per bet as a function of the fraction staked"></canvas>
+            <div class="tip" hidden></div>
+          </div>
+          <div class="colstack">
+            <p class="hint" id="simNote" style="font-size:14px"></p>
+          </div>
+        </div>
+        <div class="scroll"><table class="mini" id="simTab">
+          <thead><tr><th>Stake</th><th>f</th><th>g per bet</th><th>Share of Kelly growth</th><th>Median end</th><th>5th pct end</th><th>End below start</th></tr></thead><tbody></tbody>
+        </table></div>
+      </div>
+      <aside class="panel">
+        <div class="group">
+          <span class="label">Case study examples</span>
+          <div class="btns">
+            <button id="ex41" class="primary">4/1 at p = 1/4</button>
+            <button id="ex121">12/1 at p = 1/10</button>
+          </div>
+          <div class="slider"><div class="top"><label for="kb">Pays b to 1</label><output id="kbOut" for="kb">4</output></div>
+            <input type="range" id="kb" min="0.5" max="20" step="0.5" value="4"></div>
+          <div class="slider"><div class="top"><label for="kp">Your win probability p</label><output id="kpOut" for="kp">0.250</output></div>
+            <input type="range" id="kp" min="0.02" max="0.8" step="0.005" value="0.25"></div>
+          <div class="big" id="kellyBig">f* = 1/16</div>
+          <div class="kv" id="kellyKV"></div>
+        </div>
+        <div class="group">
+          <div class="slider"><div class="top"><label for="nBets">Bets per path</label><output id="nBetsOut" for="nBets">1,000</output></div>
+            <input type="range" id="nBets" min="100" max="3000" step="100" value="1000"></div>
+          <button id="simRun">Run 400 new paths</button>
+          <p class="hint">Each path is one bettor. All four bettors see the same outcomes, so the only difference is the stake.</p>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- 5 -->
+  <section class="card" aria-labelledby="h5s">
+    <span class="eyebrow">5 · One race, many horses</span>
+    <h2 id="h5s">Kelly across a whole field</h2>
+    <p class="intro">Only one horse can win, so win bets in the same race are mutually exclusive. Kelly (1956), and Smoczynski and Tomkins for pari-mutuel pools, give the exact solution. Rank horses by expected return \(c\cdot O\). Add them one at a time while \(c\cdot O\) is above the threshold \(R = (1 - \sum c)/(1 - \sum 1/O)\) over the horses already chosen, then stake \(f_i = c_i - R/O_i\). The cash you hold back acts as the bet on "none of these".</p>
+    <div class="grid">
+      <div class="colstack">
+        <div class="board">
+          <h3 id="raceTitle">Race</h3>
+          <canvas id="cvRace" role="img" aria-label="Public and model probabilities and Kelly stakes per horse"></canvas>
+          <div class="tip" hidden></div>
+          <div class="legend">
+            <span><i class="sw" style="background:var(--curve)"></i>Public p</span>
+            <span><i class="sw"></i>Model c (full model, all races)</span>
+            <span><i class="sw" style="background:var(--fit)"></i>Kelly stake, % of bankroll</span>
+            <span><i class="sw dash"></i>1/O at the payout</span>
+          </div>
+        </div>
+        <div class="scroll"><table class="mini" id="raceTab">
+          <thead><tr><th>Horse</th><th>Payout O</th><th>Public p</th><th>Model c</th><th>Edge c·O − 1</th><th>Kelly stake</th><th>Result</th></tr></thead><tbody></tbody>
+        </table></div>
+      </div>
+      <aside class="panel">
+        <div class="group">
+          <span class="label">Pick a race</span>
+          <div class="field"><label for="mtgSel">Race meeting</label><select id="mtgSel"></select></div>
+          <div class="field"><label for="raceSel">Race</label><select id="raceSel"></select></div>
+          <div class="btns">
+            <button id="raceRand">Random race</button>
+            <button id="raceMulti">A multi-horse bet</button>
+          </div>
+        </div>
+        <div class="group">
+          <div class="slider"><div class="top"><label for="take5">Payout: track take</label><output id="take5Out" for="take5">5%</output></div>
+            <input type="range" id="take5" min="0" max="21" step="1" value="5"></div>
+          <p class="hint">The far right uses the actual final payouts. Lower values rescale them as if the track kept that share of the pool. At 0% the odds are the public's own fair prices.</p>
+        </div>
+        <div class="group">
+          <span class="label">Allocation</span>
+          <div class="kv" id="raceKV"></div>
+          <div class="callout" id="raceCall"></div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- 6 -->
+  <section class="card" aria-labelledby="h6s">
+    <span class="eyebrow">6 · Backtest on held-out races</span>
+    <h2 id="h6s">Would the model have made money?</h2>
+    <p class="intro" id="btIntro">Benter's real model was a model of the residual from the market. It starts from the crowd's log chance, \(\log q_i\), and adds many handicapping variables that capture what the crowd missed. Think of a trader measured against a VWAP benchmark: the only question is whether you beat the market price. Benter used about 80 variables, chosen with a lasso-type penalty. Here the model uses all 23 handicapping variables of the full model in Part II (draw, weight carried, rating, recent form, jockey and trainer records and so on). A small L2 penalty does the shrinking that a lasso would. Within each race, \(c_i \propto \exp(a\log q_i + \sum_k b_k x_{ik})\), fitted by conditional logit. The penalty is picked on a validation block. The model bets 1 unit on every horse whose edge \(c_i O_i - 1\) is above the threshold, where \(O_i\) is the payout. Fractional Kelly stakes a quarter of the Kelly amount and compounds. The baseline bets 1 unit on the public favourite in every race. The data are the Part II results. Pick a period below.</p>
+    <div class="grid">
+      <div class="colstack">
+        <div class="split">
+          <div class="board">
+            <h3>Flat stakes: cumulative profit (units)</h3>
+            <canvas id="cvFlat" role="img" aria-label="Cumulative profit of flat staking on the residual model and on the public favourite"></canvas>
+            <div class="tip" hidden></div>
+            <div class="legend"><span id="lgFlat"><i class="sw line"></i>Model, 1 unit per bet</span><span><i class="sw line" style="border-color:var(--curve)"></i>Public favourite, 1 unit per race</span></div>
+          </div>
+          <div class="board">
+            <h3>Quarter Kelly: bankroll (start = 1)</h3>
+            <canvas id="cvKel" role="img" aria-label="Bankroll multiple of quarter Kelly staking on the residual model"></canvas>
+            <div class="tip" hidden></div>
+            <div class="legend"><span id="lgKel"><i class="sw line" style="border-color:var(--fit)"></i>Model, quarter Kelly</span></div>
+          </div>
+        </div>
+        <div class="scroll"><table class="mini" id="btTab">
+          <thead><tr><th>Strategy</th><th>Bets</th><th>Hit rate</th><th>Flat ROI ± s.e.</th><th>Kelly final wealth</th><th>Kelly max drawdown</th></tr></thead><tbody></tbody>
+        </table></div>
+        <p class="hint">The standard error of the ROI is the standard deviation of the profit per bet divided by the square root of the number of bets. A return is only informative if it is large next to its standard error. Edge is c·O − 1. The first three rows use the validation-chosen penalty. The weak-penalty row repeats the 0% threshold with a fixed small penalty, so the variables are not shrunk away. Green is a positive return, red a negative one.</p>
+        <div class="board">
+          <h3>Variables in this model</h3>
+          <p class="hint" style="margin:0 0 8px">The model starts from the log of the crowd's chance, log q, and adds 23 handicapping variables. The study's lasso kept the 18 marked <b>L</b>. The other 5 are marked <b>–</b>. A struck-through name is not used in the selected period because it was not recorded in the training seasons.</p>
+          <ul class="vlist" id="btVars"></ul>
+        </div>
+      </div>
+      <aside class="panel">
+        <div class="group">
+          <span class="label" id="perL">Held-out period</span>
+          <div class="seg" role="group" aria-labelledby="perL">
+            <button id="perEra" aria-pressed="true">Benter's era 1996–2003</button>
+            <button id="perMod" aria-pressed="false">Modern 2013–2017</button>
+          </div>
+        </div>
+        <div class="group">
+          <span class="label">Split and fit</span>
+          <div class="kv" id="btKV"></div>
+        </div>
+        <div class="callout" id="btCall"></div>
+        <div class="group">
+          <span class="label">What this model lacks</span>
+          <ul class="hint" style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px">
+            <li>Variables. Benter used about 80, built from his own data; this model has 23 public ones.</li>
+            <li>Price impact and timing. Final payouts are used, but your own bet lowers your payout and late money moves prices.</li>
+            <li>The 99 cap. Payouts above 99 are recorded as 99, so longshot wins are understated. This model bets mostly on longshots.</li>
+            <li>Exotic pools and rebates. Benter also bet exactas and trifectas and received rebates on turnover.</li>
+          </ul>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ================= PART II ================= -->
+  <section class="part" aria-labelledby="p2h">
+    <span class="eyebrow">Part II · Forty seasons of Hong Kong racing, 1979–2018</span>
+    <h2 id="p2h">Benter's full two-stage model, and what happened to his edge</h2>
+    <p>Sections 1 to 6 use eight seasons and four factors. Nick Polson refitted Benter's model on a much larger public record of Hong Kong Jockey Club results: about 265,000 runs in 23,000 races from 1979 to 2018, with the handicapping variables Benter described. Every variable uses only what was known before the race. The races are split by season: the model is fitted on 1999–2010 (5,997 races), tuned on 2011–12 (1,522) and tested on 2013–17 (3,860), which it never sees while being built.</p>
+    <p>Benter's model has two stages. Stage one is a conditional logit on the fundamentals alone, which gives each runner a score \(f_i = x_i^\top \hat b\). Stage two combines that score with the public's implied probability \(q_i\), which is \(1/O_i\) rescaled to sum to one in the race. It enters through \(\log q_i\), not its logit:</p>
+    <div class="tex">\[ c_i = \frac{\exp(\alpha f_i + \beta \log q_i)}{\sum_j \exp(\alpha f_j + \beta \log q_j)} \]</div>
+    <p>The model has an edge only if \(\alpha &gt; 0\): the fundamentals must carry information that the crowd has not already priced. Fit is reported as McFadden's pseudo \(R^2 = 1 - \ell(\hat b)/\ell_0\), where \(\ell_0 = -\sum_r \log n_r\) is the log-likelihood of picking every winner at random. This is the measure Benter used.</p>
+  </section>
+
+  <!-- 7 -->
+  <section class="card" aria-labelledby="h7s">
+    <span class="eyebrow">7 · Post position</span>
+    <h2 id="h7s">Does the starting gate matter?</h2>
+    <p class="intro">Each horse starts from a numbered gate, the draw. Gate 1 is on the rail, the inside of the track, and the widest gate is on the outside. A horse drawn wide has to run farther around the turns unless it gets across to the rail. The chart groups races with twelve or more runners by gate and divides each gate's win rate by the fair rate \(1/n\). A value of 1 means the gate wins its fair share.</p>
+    <div class="grid">
+      <div class="colstack">
+        <div class="board">
+          <h3 id="drawTitle">Win rate by gate, relative to the fair rate 1/n</h3>
+          <canvas id="cvDraw" role="img" aria-label="Win rate by starting gate relative to the fair rate, for sprints and longer races at the chosen course, with the fitted model's draw effect"></canvas>
+          <div class="tip" hidden></div>
+          <div class="legend"><span><i class="sw dot"></i>Races of 1,200 m or less</span><span><i class="sw dot" style="background:var(--ball)"></i>Longer races</span><span><i class="sw line" style="border-color:var(--fit)"></i>Model's draw effect</span><span><i class="sw dash"></i>Fair share</span><span>Bars: ±1.96 SE</span></div>
+        </div>
+      </div>
+      <aside class="panel">
+        <div class="group">
+          <span class="label">Course</span>
+          <div class="seg" role="group" aria-label="Course">
+            <button id="dHV" aria-pressed="true">Happy Valley</button>
+            <button id="dST" aria-pressed="false">Sha Tin</button>
+          </div>
+          <p class="hint" id="dCourseHint"></p>
+        </div>
+        <div class="group">
+          <span class="label">Rail to widest gate, holding everything else fixed</span>
+          <div class="big" id="dFactor">–</div>
+          <p class="hint" id="dFactorHint"></p>
+        </div>
+        <div class="group">
+          <span class="label">How much the draw explains</span>
+          <div class="kv" id="dKV"></div>
+        </div>
+        <div class="callout" id="dCall"></div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- 8 -->
+  <section class="card" aria-labelledby="h8s">
+    <span class="eyebrow">8 · Variable selection</span>
+    <h2 id="h8s">Twelve variables do the work of twenty-three</h2>
+    <p class="intro">The full model has 23 candidate variables: the draw, weight carried, rating, recent form, lengths beaten, layoff, body-weight and distance changes, jockey and trainer records, and the payout in the horse's previous race. Each is centred on its race average, because anything that is the same for every runner cancels out of the softmax. Two ways to choose a smaller model are compared here. Forward stepwise selection adds the variable that most lowers \(\text{BIC} = -2\ell + k\log R\), where \(R\) is the number of races. The lasso penalises \(\lambda\sum_j |b_j|\) and lets the penalty push coefficients to exactly zero.</p>
+    <div class="grid">
+      <div class="colstack">
+        <div class="board">
+          <h3>Full model: coefficient per SD, ±1.96 SE</h3>
+          <canvas id="cvCoef" role="img" aria-label="Coefficients of the 23-variable conditional logit with 95 percent intervals, coloured by whether stepwise BIC and the lasso keep each variable"></canvas>
+          <div class="tip" hidden></div>
+          <div class="legend"><span><i class="sw dot"></i>Kept by stepwise BIC</span><span><i class="sw dot" style="background:var(--fit)"></i>Kept only by the lasso at this λ</span><span><i class="sw dot" style="background:var(--muted)"></i>Dropped by both</span></div>
+        </div>
+        <div class="board">
+          <h3>Lasso path: coefficients as the penalty shrinks</h3>
+          <canvas id="cvLasso" role="img" aria-label="Lasso coefficient paths for all 23 variables against log10 of lambda, with the chosen lambda marked"></canvas>
+          <div class="tip" hidden></div>
+          <div class="legend"><span><i class="sw line"></i>Active at the chosen λ</span><span><i class="sw line" style="border-color:var(--muted)"></i>Zero at the chosen λ</span><span><i class="sw dash" style="border-color:var(--ball)"></i>Chosen λ</span></div>
+        </div>
+        <div class="scroll"><table class="mini" id="stepTab">
+          <thead><tr><th>Step</th><th style="text-align:left">Variable added</th><th>BIC</th><th>Validation log L</th></tr></thead><tbody></tbody>
+        </table></div>
+        <div class="scroll"><table class="mini" id="r2Tab">
+          <thead><tr><th>Model</th><th>Variables</th><th>Train R²</th><th>Valid R²</th><th>Test R²</th></tr></thead><tbody></tbody>
+        </table></div>
+      </div>
+      <aside class="panel">
+        <div class="group">
+          <div class="slider"><div class="top"><label for="lam">Lasso penalty λ</label><output id="lamOut" for="lam">–</output></div>
+            <input type="range" id="lam" min="0" max="29" step="1" value="2"></div>
+          <div class="btns">
+            <button id="lamSparse">Sparse choice</button>
+            <button id="lamBest">Best on validation</button>
+          </div>
+          <div class="kv" id="lamKV"></div>
+          <p class="hint">“Sparse choice” is the sparsest model whose validation log-likelihood is within 2 units of the best, a rule in the spirit of “one standard error”.</p>
+        </div>
+        <div class="group">
+          <span class="label">Hover a variable to read it</span>
+          <div class="kv" id="coefKV"><span>Variable</span><span>–</span></div>
+        </div>
+        <div class="callout" id="selCall"></div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- 9 -->
+  <section class="card" aria-labelledby="h9s">
+    <span class="eyebrow">9 · The edge over time</span>
+    <h2 id="h9s">Benter's edge, era by era</h2>
+    <p class="intro">This section reruns Benter's procedure separately in six blocks of six seasons. Within each block, the twelve-variable fundamental model is fitted on the first three seasons. The stage-two weights \(\alpha\) and \(\beta\) are then fitted on the last three seasons, and every \(R^2\) in that row is measured on them too. If the fundamentals add information beyond the payouts, \(\alpha\) is positive.</p>
+    <div class="grid">
+      <div class="colstack">
+        <div class="split">
+          <div class="board">
+            <h3>Fitted weight on the fundamentals, α ± 1.96 SE</h3>
+            <canvas id="cvAlpha" role="img" aria-label="Estimated stage-two weight on the fundamental model in each six-season era with 95 percent intervals"></canvas>
+            <div class="tip" hidden></div>
+            <div class="legend"><span><i class="sw dot"></i>Significant at 5%</span><span><i class="sw dot" style="background:var(--muted)"></i>Not significant</span><span><i class="sw dash"></i>No edge (α = 0)</span></div>
+          </div>
+          <div class="board">
+            <h3>Pseudo R² on the later half of each era</h3>
+            <canvas id="cvEraR2" role="img" aria-label="Pseudo R squared of the fundamental model, the public payout and the combined model in each era"></canvas>
+            <div class="tip" hidden></div>
+            <div class="legend"><span><i class="sw line" style="border-color:var(--ball)"></i>Fundamentals</span><span><i class="sw line" style="border-color:var(--curve)"></i>Public payout</span><span><i class="sw line" style="border-color:var(--fit)"></i>Combined</span></div>
+          </div>
+        </div>
+      </div>
+      <aside class="panel">
+        <div class="group">
+          <span class="label">Era</span>
+          <div class="btns" id="eraBtns" style="grid-template-columns:1fr 1fr 1fr"></div>
+        </div>
+        <div class="group">
+          <div class="kv" id="eraKV"></div>
+        </div>
+        <div class="callout" id="eraCall"></div>
+        <p class="hint">The twelve variables were chosen on 1999–2010, so the early rows are slightly favourable to the model.</p>
+      </aside>
+    </div>
+  </section>
+
+  <!-- 10 -->
+  <section class="card" aria-labelledby="h10s">
+    <span class="eyebrow">10 · The honest backtest, 2013–2017</span>
+    <h2 id="h10s">Can the two-stage model still beat the take?</h2>
+    <p class="intro">This backtest uses the 3,860 test races, with each runner's stage-one score from the twelve-variable model fitted on 1999–2010. You choose \(\alpha\) and \(\beta\), and the page recomputes the combined probabilities \(c_i\) in the browser. It then bets 1 unit on every runner whose edge \(c_i O_i - 1\), with \(O_i\) the payout, is above the threshold. The track keeps about 19% of every pool here, so an edge has to clear that first. The take slider rescales the payouts as if the track kept less.</p>
+    <div class="grid">
+      <div class="colstack">
+        <div class="split">
+          <div class="board">
+            <h3>Flat-stake return against the track take</h3>
+            <canvas id="cvTake" role="img" aria-label="Return on flat stakes as a function of the assumed track take, for the current weights"></canvas>
+            <div class="tip" hidden></div>
+            <div class="legend"><span><i class="sw dot"></i>Model at your α, β</span><span><i class="sw dot" style="background:var(--curve)"></i>Every runner</span><span><i class="sw dash"></i>Break-even</span><span>Takes with fewer than 20 bets are not plotted</span></div>
+          </div>
+          <div class="board">
+            <h3>Cumulative profit at the chosen take (units)</h3>
+            <canvas id="cvCum" role="img" aria-label="Cumulative profit of flat-stake bets over the test races at the chosen take"></canvas>
+            <div class="tip" hidden></div>
+            <div class="legend"><span><i class="sw line"></i>Model bets, 1 unit each</span></div>
+          </div>
+        </div>
+        <div class="scroll"><table class="mini" id="hkTab">
+          <thead><tr><th>Weights</th><th style="text-transform:none">α</th><th style="text-transform:none">β</th><th>Test R²</th><th>Bets</th><th>Hit rate</th><th>Profit</th><th>ROI</th></tr></thead><tbody></tbody>
+        </table></div>
+      </div>
+      <aside class="panel">
+        <div class="group">
+          <span class="label">Load weights</span>
+          <div class="btns">
+            <button id="wVal" class="primary">Fitted on 2011–12</button>
+            <button id="wEra">Benter era, 1998–2003</button>
+            <button id="wMkt">Market only</button>
+            <button id="wFit">Fit on 2013–17 itself</button>
+          </div>
+          <div class="slider"><div class="top"><label for="hkA">α, weight on fundamentals</label><output id="hkAOut" for="hkA">–</output></div>
+            <input type="range" id="hkA" min="-0.3" max="1" step="0.01" value="-0.03"></div>
+          <div class="slider"><div class="top"><label for="hkB">β, weight on public log q</label><output id="hkBOut" for="hkB">–</output></div>
+            <input type="range" id="hkB" min="0.6" max="1.4" step="0.01" value="1.06"></div>
+        </div>
+        <div class="group">
+          <div class="slider"><div class="top"><label for="hkT">Payout: track take</label><output id="hkTOut" for="hkT">Actual</output></div>
+            <input type="range" id="hkT" min="0" max="20" step="1" value="20"></div>
+          <div class="slider"><div class="top"><label for="hkE">Bet when edge exceeds</label><output id="hkEOut" for="hkE">0%</output></div>
+            <input type="range" id="hkE" min="0" max="0.3" step="0.01" value="0"></div>
+        </div>
+        <div class="group">
+          <div class="kv" id="hkKV"></div>
+        </div>
+        <div class="callout" id="hkCall"></div>
+        <p class="hint">Final payouts are used, which no bettor sees when placing a bet. That flatters any backtest. Payouts above 99 are recorded as 99.</p>
+      </aside>
+    </div>
+  </section>
+
+  <section class="notes" aria-label="Lessons">
+    <div class="note">
+      <h2>Market prices are a strong, biased prior</h2>
+      <p>The payouts already pool the views of thousands of bettors. A model that starts from \(\log p\) and adds a few factors needs to explain only what the crowd missed, which is why \(\alpha\) carries almost all the weight.</p>
+      <p>The bias is systematic and small: a few points for favourites, a fraction of a point for each longshot. Check the units first.</p>
+    </div>
+    <div class="note">
+      <h2>Conditional logit = softmax over the field</h2>
+      <div class="tex">\[ P(i \text{ wins}) = \frac{e^{\eta_i}}{\sum_k e^{\eta_k}} \]</div>
+      <p style="margin-top:8px">Only differences within a race matter, so there is no intercept, and factors are expressed relative to the field. It is multinomial logistic regression where the classes are the runners, the same softmax that ends a neural network classifier.</p>
+    </div>
+    <div class="note">
+      <h2>Calibration matters for Kelly</h2>
+      <p>Kelly stakes are linear in the edge \(c\cdot O - 1\). With an 18% take, an edge only appears when the model is more confident than the market. If the model is overconfident by a few points, Kelly converts that error straight into oversized bets, and the bettor goes past \(2f^*\) where growth is negative.</p>
+      <p>Brier and log-loss can rank models differently; the betting decision needs the probabilities themselves to be right.</p>
+    </div>
+    <div class="note">
+      <h2>Thorp's rules for using Kelly</h2>
+      <ul>
+        <li>Bet about half Kelly: “about three-quarters of the return with half the volatility.” For a new strategy with an uncertain edge, Thorp simulated at 1/10 Kelly.</li>
+        <li>Shrink positions in a drawdown: after a 5% loss, cut size; after a few more percent, cut again. The system shuts itself down and has to earn its way out.</li>
+        <li>Assume the worst imaginable outcome will occur and ask whether you can tolerate it.</li>
+      </ul>
+    </div>
+    <div class="note">
+      <h2>Why one edge is not enough</h2>
+      <p>The edge must beat the take on each bet, survive price impact and be stable over time. The likelihood ratio test says the four factors carry real information; the backtest shows that real information and profit are different things.</p>
+    </div>
+    <div class="note">
+      <h2>The draw is real, small and course-specific</h2>
+      <p>At Happy Valley, moving from the rail to the widest gate multiplies a horse's odds of winning by about 0.41; at Sha Tin by about 0.81. Here “odds of winning” means \(p/(1-p)\), not the payout. Yet the draw alone explains a pseudo \(R^2\) of only 0.005. A variable can be highly significant and still be a small part of the forecast.</p>
+    </div>
+    <div class="note">
+      <h2>BIC counts races, not runners</h2>
+      <p>A race is one observation of who won, however many horses run, so the sample size in the BIC penalty \(k \log R\) is the number of races. Stepwise BIC and the lasso agree on most of the model, and the twelve BIC variables match the full model out of sample: test \(R^2\) 0.121 against 0.122.</p>
+    </div>
+    <div class="note">
+      <h2>Why the edge vanished</h2>
+      <p>The fundamental model got better over forty seasons (\(R^2\) from 0.06 to 0.12), but the payouts got better faster (0.14 to 0.20). The final payouts now include the syndicates' own bets, so the crowd partly is the computer models. Given the market, all 23 variables are jointly significant in sample (likelihood ratio 63.0 on 23 degrees of freedom) and add nothing out of sample: test \(R^2\) falls from 0.1973 to 0.1964.</p>
+    </div>
+    <div class="note">
+      <h2>A word on gambling</h2>
+      <p>Pari-mutuel betting has negative expected value for almost everyone: the track keeps about 18% of the pool before anyone is paid. Benter is famous because he is the exception. This lab is about forecasting, calibration and decisions under uncertainty, the same tools used to price insurance, size trading positions and read prediction markets.</p>
+    </div>
+  </section>
+
+  <section class="try">
+    <h2>Try this in class</h2>
+    <ol>
+      <li>Before showing section 1, ask: a horse quoted at 3.5 in Hong Kong, what is its implied probability? Then check that the field's Σ 1/O matches a track that keeps 17.5% of the pool.</li>
+      <li>In section 2, move \(\alpha\) from 1.00 to the MLE and read off the gain in log-likelihood. How large is it per race? Use the 1.92 line to read a 95% interval for \(\alpha\), and compare it with \(\hat\alpha \pm 1.96\,\text{SE}\) from the panel.</li>
+      <li>In section 3, which coefficients have \(|z| &gt; 2\)? Explain the negative jockey sign to a classmate in one sentence, then switch to "Later races" and check whether the full model still beats the public-only model out of sample.</li>
+      <li>In section 4, load the two case-study bets. The 12/1 bet has the larger edge (30% vs 25%), yet Kelly stakes 2.5 times less on it. Why? Then set the stake to 2× Kelly and predict the median growth before running the paths.</li>
+      <li>In section 6, switch between the two periods. In which period does the residual model beat the market on pseudo R², and does that turn into profit after the take? Compare the size of each ROI with its standard error, and list what else would have to go right for a real bettor.</li>
+      <li>In section 7, compare the two courses. Ask why a rail draw should matter more on a tight track, and why the model's curve is smoother than the dots.</li>
+      <li>In section 8, move λ from left to right and name the first five variables to enter. Compare them with the first five steps of stepwise BIC. Why does the lasso keep rating but not weight carried?</li>
+      <li>In section 9, predict which era has the largest \(\alpha\) before clicking. Then explain why \(\beta &gt; 1\) after 2004 means the payouts are “sharper than they look”.</li>
+      <li>In section 10, load the 1998–2003 weights and watch the model find bets on 2013–17. Then press “Fit on 2013–17 itself” and explain why even weights fitted to the test seasons do not beat the take.</li>
+    </ol>
+  </section>
+</div>
+
+<script src="benter-data.js"></script>
+<script src="benter-hk-data.js"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const RAW = window.BENTER_DATA;
+  if (!RAW) { $('loadErr').hidden = false; return; }
+
+  // ---------- formatting ----------
+  const pct = (v, d = 1) => isFinite(v) ? (v < 0 ? '−' : '') + Math.abs(v * 100).toFixed(d) + '%' : '–';
+  const fx = (v, d) => isFinite(v) ? (v < 0 ? '−' : '') + Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }) : '–';
+  const sg = (v, d) => (v > 0 ? '+' : '') + fx(v, d);
+  const pts = (v, d = 1) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v * 100).toFixed(d) + ' pts';
+  const int = v => Math.round(v).toLocaleString('en-US');
+  const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const D0 = Date.UTC(1997, 0, 1);
+  const dateOf = d => { const t = new Date(D0 + d * 864e5); return t.getUTCDate() + ' ' + MON[t.getUTCMonth()] + ' ' + t.getUTCFullYear(); };
+  const shortDate = d => { const t = new Date(D0 + d * 864e5); return MON[t.getUTCMonth()] + ' ' + t.getUTCFullYear(); };
+
+  // ---------- decode data ----------
+  const M = RAW.meta, N = M.N, R = M.R;
+  const LUT = new Int16Array(128); for (let i = 0; i < 64; i++) LUT[M.alphabet.charCodeAt(i)] = i;
+  function dec(s, w, n) { const o = new Int32Array(n); let k = 0; for (let i = 0; i < n; i++) { let v = 0; for (let j = 0; j < w; j++) v = v * 64 + LUT[s.charCodeAt(k++)]; o[i] = v; } return o; }
+  const H = RAW.h, RC = RAW.race;
+  const oddsI = dec(H.o, 2, N), jI = dec(H.j, 2, N), tI = dec(H.t, 2, N), ratI = dec(H.r, 2, N), dwI = dec(H.d, 1, N), hno = dec(H.h, 1, N);
+  const rN = dec(RC.n, 1, R), rDay = dec(RC.day, 2, R), rVen = dec(RC.v, 1, R), rDist = dec(RC.dist, 1, R), rGo = dec(RC.go, 1, R), rCls = dec(RC.cls, 1, R), rId = dec(RC.id, 3, R);
+  const rS = new Int32Array(R + 1); for (let r = 0; r < R; r++) rS[r + 1] = rS[r] + rN[r];
+  const O = new Float64Array(N), win = new Uint8Array(N), jw = new Float64Array(N), tw = new Float64Array(N), dn = new Float64Array(N), rd = new Float64Array(N), raceOf = new Int32Array(N), rank = new Int32Array(N);
+  const nWin = new Int32Array(R), bookDec = new Float64Array(R), favIdx = new Int32Array(R);
+  for (let r = 0; r < R; r++) {
+    const a = rS[r], b = rS[r + 1], n = b - a; let sd = 0, sr = 0;
+    for (let i = a; i < b; i++) {
+      O[i] = oddsI[i] / 10; win[i] = dwI[i] & 1; jw[i] = jI[i] / 4000; tw[i] = tI[i] / 4000; raceOf[i] = r;
+      sd += dwI[i] >> 1; sr += ratI[i]; nWin[r] += win[i]; bookDec[r] += 1 / O[i];
+    }
+    const md = sd / n, mr = sr / n; let v = 0;
+    for (let i = a; i < b; i++) { const d = (dwI[i] >> 1) - md; v += d * d; }
+    const s = Math.sqrt(v / (n - 1));
+    for (let i = a; i < b; i++) { dn[i] = s > 0 ? ((dwI[i] >> 1) - md) / s : 0; rd[i] = ratI[i] - mr; }
+    const idx = []; for (let i = a; i < b; i++) idx.push(i);
+    idx.sort((x, y) => O[x] - O[y] || x - y);
+    idx.forEach((i, k) => rank[i] = k + 1); favIdx[r] = idx[0];
+  }
+  const single = new Uint8Array(R); for (let r = 0; r < R; r++) single[r] = nWin[r] === 1 ? 1 : 0;
+  const clean = new Uint8Array(R); let nIncomplete = 0; for (let r = 0; r < R; r++) { clean[r] = bookDec[r] >= 1.15 ? 1 : 0; if (!clean[r]) nIncomplete++; }
+  const ALLR = new Uint8Array(R).fill(1);
+  // meetings
+  const meetings = []; { let last = -1; for (let r = 0; r < R; r++) { if (rDay[r] !== last) { meetings.push({ day: rDay[r], races: [] }); last = rDay[r]; } meetings[meetings.length - 1].races.push(r); } }
+  const meetOfRace = new Int32Array(R); meetings.forEach((m, k) => m.races.forEach(r => meetOfRace[r] = k));
+
+  // ---------- state ----------
+  const S = { view: 'bins', alpha: 1.06, exRace: 0, evalOut: false, cut: 0.8, kb: 4, kp: 0.25, nBets: 1000, seed: 7, race: 0, take5: 5 };
+  const F = {}; // fitted quantities
+  const pub = new Float64Array(N), z = new Float64Array(N);
+
+  // ---------- model core ----------
+  function setConv() {
+    for (let r = 0; r < R; r++) {
+      const a = rS[r], b = rS[r + 1]; let s = 0;
+      for (let i = a; i < b; i++) { pub[i] = 1 / O[i]; s += pub[i]; }
+      for (let i = a; i < b; i++) { pub[i] /= s; const p = Math.min(Math.max(pub[i], 1e-10), 1 - 1e-10); z[i] = Math.log(p); }
+    }
+  }
+  const K5 = 5;
+  const feat = (i, j) => j === 0 ? z[i] : j === 1 ? jw[i] : j === 2 ? tw[i] : j === 3 ? dn[i] : rd[i] / 10;
+  function probs(beta, out) {
+    const K = beta.length; out = out || new Float64Array(N);
+    for (let r = 0; r < R; r++) {
+      const a = rS[r], b = rS[r + 1]; let mx = -Infinity;
+      for (let i = a; i < b; i++) { let e = beta[0] * z[i]; if (K > 1) e += beta[1] * jw[i] + beta[2] * tw[i] + beta[3] * dn[i] + beta[4] * rd[i] / 10; out[i] = e; if (e > mx) mx = e; }
+      let s = 0; for (let i = a; i < b; i++) { out[i] = Math.exp(out[i] - mx); s += out[i]; }
+      for (let i = a; i < b; i++) out[i] /= s;
+    }
+    return out;
+  }
+  function nllOf(c, rmask) { let s = 0; for (let r = 0; r < R; r++) { if (!single[r] || !rmask[r]) continue; for (let i = rS[r]; i < rS[r + 1]; i++) if (win[i]) s -= Math.log(Math.max(c[i], 1e-10)); } return s; }
+  function nllAlpha(a, rmask) {
+    let s = 0;
+    for (let r = 0; r < R; r++) {
+      if (!single[r] || !rmask[r]) continue;
+      const lo = rS[r], hi = rS[r + 1]; let mx = -Infinity, w = 0;
+      for (let i = lo; i < hi; i++) { const e = a * z[i]; if (e > mx) mx = e; if (win[i]) w = e; }
+      let t = 0; for (let i = lo; i < hi; i++) t += Math.exp(a * z[i] - mx);
+      s -= w - mx - Math.log(t);
+    }
+    return s;
+  }
+  function solve(A, b, K) {
+    const Mx = A.slice(), v = b.slice();
+    for (let c = 0; c < K; c++) {
+      let p = c; for (let r = c + 1; r < K; r++) if (Math.abs(Mx[r * K + c]) > Math.abs(Mx[p * K + c])) p = r;
+      if (p !== c) { for (let k = 0; k < K; k++) { const t = Mx[c * K + k]; Mx[c * K + k] = Mx[p * K + k]; Mx[p * K + k] = t; } const t = v[c]; v[c] = v[p]; v[p] = t; }
+      for (let r = c + 1; r < K; r++) { const f = Mx[r * K + c] / Mx[c * K + c]; if (!f) continue; for (let k = c; k < K; k++) Mx[r * K + k] -= f * Mx[c * K + k]; v[r] -= f * v[c]; }
+    }
+    const x = new Array(K).fill(0);
+    for (let r = K - 1; r >= 0; r--) { let s = v[r]; for (let k = r + 1; k < K; k++) s -= Mx[r * K + k] * x[k]; x[r] = s / Mx[r * K + r]; }
+    return x;
+  }
+  // Newton-Raphson for the conditional logit; K = 1 (public only) or 5 (full)
+  function fitCL(K, rmask) {
+    const t0 = performance.now();
+    let beta = new Array(K).fill(0); beta[0] = 1;
+    const c = new Float64Array(N), xb = new Float64Array(K), x = new Float64Array(K), trace = [];
+    let Hm, nll = 0;
+    for (let it = 0; it < 40; it++) {
+      probs(beta, c);
+      const g = new Array(K).fill(0); Hm = new Array(K * K).fill(0); nll = 0;
+      for (let r = 0; r < R; r++) {
+        if (!single[r] || !rmask[r]) continue;
+        xb.fill(0);
+        for (let i = rS[r]; i < rS[r + 1]; i++) {
+          for (let j = 0; j < K; j++) x[j] = feat(i, j);
+          const ci = c[i];
+          for (let j = 0; j < K; j++) { xb[j] += ci * x[j]; const cx = ci * x[j]; for (let k = j; k < K; k++) Hm[j * K + k] += cx * x[k]; }
+          if (win[i]) { for (let j = 0; j < K; j++) g[j] += x[j]; nll -= Math.log(Math.max(ci, 1e-300)); }
+        }
+        for (let j = 0; j < K; j++) { g[j] -= xb[j]; for (let k = j; k < K; k++) Hm[j * K + k] -= xb[j] * xb[k]; }
+      }
+      for (let j = 0; j < K; j++) for (let k = 0; k < j; k++) Hm[j * K + k] = Hm[k * K + j];
+      const step = solve(Hm, g, K); let mx = 0;
+      for (let j = 0; j < K; j++) { beta[j] += step[j]; mx = Math.max(mx, Math.abs(step[j])); }
+      trace.push({ it, nll, mx });
+      if (!(mx > 1e-9)) break;
+    }
+    probs(beta, c);
+    const nllF = nllOf(c, rmask);
+    const se = []; for (let j = 0; j < K; j++) { const e = new Array(K).fill(0); e[j] = 1; se.push(Math.sqrt(solve(Hm, e, K)[j])); }
+    return { beta, se, nll: nllF, c, trace, ms: performance.now() - t0 };
+  }
+  function brier(c, rmask) { let s = 0, n = 0; for (let r = 0; r < R; r++) { if (!rmask[r]) continue; for (let i = rS[r]; i < rS[r + 1]; i++) { const d = c[i] - win[i]; s += d * d; n++; } } return s / n; }
+  function logloss(c, rmask) { let s = 0, n = 0; for (let r = 0; r < R; r++) { if (!single[r] || !rmask[r]) continue; n++; for (let i = rS[r]; i < rS[r + 1]; i++) if (win[i]) s -= Math.log(Math.max(c[i], 1e-10)); } return s / n; }
+  // dplyr::ntile on the horses of the masked races, ties broken by row order
+  function calib(c, rmask, nb = 20) {
+    const idx = []; for (let r = 0; r < R; r++) if (rmask[r]) for (let i = rS[r]; i < rS[r + 1]; i++) idx.push(i);
+    idx.sort((a, b) => c[a] - c[b] || a - b);
+    const n = idx.length, bins = Array.from({ length: nb }, () => ({ n: 0, mp: 0, act: 0 }));
+    idx.forEach((i, k) => { const b = bins[Math.floor(nb * k / n)]; b.n++; b.mp += c[i]; b.act += win[i]; });
+    bins.forEach(b => { b.mp /= b.n; b.act /= b.n; });
+    return bins;
+  }
+  const chi2sf4 = x => Math.exp(-x / 2) * (1 + x / 2);
+
+  function basicStats() {
+    F.calPub = calib(pub, ALLR);
+    F.rank = []; for (let k = 1; k <= 10; k++) F.rank.push({ n: 0, act: 0, imp: 0 });
+    for (let i = 0; i < N; i++) if (rank[i] <= 10) { const b = F.rank[rank[i] - 1]; b.n++; b.act += win[i]; b.imp += pub[i]; }
+    F.rank.forEach(b => { b.act /= b.n; b.imp /= b.n; });
+    // average field size is horse-weighted, as in the case study's mean(field_size) over rows
+    F.venue = [0, 1, 2].map(() => ({ races: 0, fs: 0, h: 0, act: 0, imp: 0 }));
+    for (let r = 0; r < R; r++) for (const v of [rVen[r], 2]) { const b = F.venue[v]; b.races++; b.fs += rN[r] * rN[r]; b.h += rN[r]; b.act += win[favIdx[r]]; b.imp += pub[favIdx[r]]; }
+    F.venue.forEach(b => { b.fs /= b.h; b.act /= b.races; b.imp /= b.races; });
+  }
+  function fitAll() {
+    setConv();
+    basicStats();
+    F.brierPub = brier(pub, ALLR);
+    F.nll1 = nllAlpha(1, ALLR);
+    F.pubFit = fitCL(1, ALLR);
+    F.alphaHat = F.pubFit.beta[0]; F.alphaSE = F.pubFit.se[0];
+    F.adjHat = F.pubFit.c; F.brierAdj = brier(F.adjHat, ALLR);
+    F.curve = []; for (let a = 0.75; a <= 1.4 + 1e-9; a += 0.005) F.curve.push([a, nllAlpha(a, ALLR)]);
+    fitFull();
+    setCut();
+  }
+  function fitFull() {
+    F.full = fitCL(K5, ALLR);
+    F.brierFull = brier(F.full.c, ALLR);
+    F.lr = 2 * (F.pubFit.nll - F.full.nll); F.lrP = chi2sf4(F.lr);
+    F.calFull = calib(F.full.c, ALLR);
+  }
+  function setCut() {
+    const days = meetings.map(m => m.day); F.cutDay = days[Math.floor(S.cut * days.length)];
+    F.train = new Uint8Array(R); F.test = new Uint8Array(R); F.testClean = new Uint8Array(R);
+    let ntr = 0, nte = 0, ntc = 0;
+    for (let r = 0; r < R; r++) { if (rDay[r] < F.cutDay) { F.train[r] = 1; ntr++; } else { F.test[r] = 1; nte++; if (clean[r]) { F.testClean[r] = 1; ntc++; } } }
+    F.nTrain = ntr; F.nTest = nte; F.nTestClean = ntc;
+    F.oPub = fitCL(1, F.train); F.oFull = fitCL(K5, F.train);
+    F.oStats = [pub, F.oPub.c, F.oFull.c].map(c => ({ b: brier(c, F.test), ll: logloss(c, F.test) }));
+    F.oCal = calib(F.oFull.c, F.test);
+  }
+
+  // ---------- colours and plotting ----------
+  let C = {};
+  function readColors() {
+    const cs = getComputedStyle(document.documentElement);
+    for (const k of ['ink', 'muted', 'line', 'grid', 'accent', 'curve', 'ball', 'fit', 'board', 'peg', 'surface', 'coinB']) C[k] = cs.getPropertyValue('--' + k).trim();
+  }
+  readColors();
+  const plots = [];
+  function niceStep(range, target) { const raw = range / target, p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p; return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p; }
+  function ticks(a, b, n) { const s = niceStep(b - a, n), o = []; for (let v = Math.ceil(a / s - 1e-9) * s; v <= b + 1e-9; v += s) o.push(+v.toFixed(10)); return o; }
+  function makePlot(id, sizeFn, mg, drawFn, hoverFn) {
+    const cv = $(id), box = cv.parentElement, tip = box.querySelector('.tip');
+    const P = { cv, ctx: cv.getContext('2d'), L: { W: 300, H: 200, ...mg }, dirty: true, draw: drawFn, hover: null };
+    P.resize = () => {
+      const w = Math.max(200, box.clientWidth - 24), h = sizeFn(w), d = window.devicePixelRatio || 1;
+      cv.style.height = h + 'px'; cv.width = Math.round(w * d); cv.height = Math.round(h * d);
+      P.ctx.setTransform(d, 0, 0, d, 0, 0); P.L = { W: w, H: h, ...mg }; P.dirty = true; schedule();
+    };
+    P.dom = (x0, x1, y0, y1) => { P.D = { x0, x1, y0, y1 }; };
+    P.px = x => P.L.ml + (x - P.D.x0) / (P.D.x1 - P.D.x0) * (P.L.W - P.L.ml - P.L.mr);
+    P.py = y => P.L.mt + (P.D.y1 - y) / (P.D.y1 - P.D.y0) * (P.L.H - P.L.mt - P.L.mb);
+    P.ix = px => P.D.x0 + (px - P.L.ml) / (P.L.W - P.L.ml - P.L.mr) * (P.D.x1 - P.D.x0);
+    P.axes = (xt, yt, fxl, fyl, xl, yl) => {
+      const { ctx, L } = P;
+      ctx.font = '11px "JetBrains Mono", ui-monospace, monospace'; ctx.lineWidth = 1;
+      ctx.strokeStyle = C.grid; ctx.fillStyle = C.muted; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+      for (const y of yt) { const p = Math.round(P.py(y)) + .5; ctx.beginPath(); ctx.moveTo(L.ml, p); ctx.lineTo(L.W - L.mr, p); ctx.stroke(); ctx.fillText(fyl(y), L.ml - 6, p); }
+      ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+      for (const x of xt) { const p = Math.round(P.px(x)) + .5; ctx.beginPath(); ctx.moveTo(p, L.mt); ctx.lineTo(p, L.H - L.mb); ctx.stroke(); ctx.fillText(fxl(x), p, L.H - L.mb + 6); }
+      ctx.strokeStyle = C.line; ctx.strokeRect(L.ml + .5, L.mt + .5, L.W - L.ml - L.mr - 1, L.H - L.mt - L.mb - 1);
+      ctx.fillStyle = C.muted; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+      ctx.font = '12px "Atkinson Hyperlegible", system-ui, sans-serif';
+      ctx.fillText(xl, (L.ml + L.W - L.mr) / 2, L.H - 1);
+      ctx.save(); ctx.translate(12, (L.mt + L.H - L.mb) / 2); ctx.rotate(-Math.PI / 2); ctx.textBaseline = 'middle'; ctx.fillText(yl, 0, 0); ctx.restore();
+    };
+    P.clip = () => { const { ctx, L } = P; ctx.save(); ctx.beginPath(); ctx.rect(L.ml, L.mt, L.W - L.ml - L.mr, L.H - L.mt - L.mb); ctx.clip(); };
+    P.line = (pts, col, w = 2, dash) => { const ctx = P.ctx; ctx.strokeStyle = col; ctx.lineWidth = w; ctx.setLineDash(dash || []); ctx.beginPath(); pts.forEach(([x, y], k) => k ? ctx.lineTo(P.px(x), P.py(y)) : ctx.moveTo(P.px(x), P.py(y))); ctx.stroke(); ctx.setLineDash([]); };
+    P.dot = (x, y, r, col, ring) => { const ctx = P.ctx; ctx.beginPath(); ctx.arc(P.px(x), P.py(y), r, 0, 2 * Math.PI); ctx.fillStyle = col; ctx.fill(); if (ring) { ctx.strokeStyle = C.board; ctx.lineWidth = 1.5; ctx.stroke(); } };
+    if (hoverFn) {
+      const move = e => {
+        const rc = cv.getBoundingClientRect(), x = e.clientX - rc.left, y = e.clientY - rc.top;
+        const h = hoverFn(P, x, y);
+        P.hover = h; P.dirty = true; schedule();
+        if (!h) { tip.hidden = true; return; }
+        tip.innerHTML = h.html; tip.hidden = false;
+        const bw = box.clientWidth, tw2 = tip.offsetWidth, th = tip.offsetHeight;
+        let lx = cv.offsetLeft + x + 14, ly = cv.offsetTop + y + 12;
+        if (lx + tw2 > bw - 4) lx = cv.offsetLeft + x - tw2 - 14;
+        lx = Math.max(4, lx); if (ly + th > box.clientHeight - 4) ly = Math.max(4, cv.offsetTop + y - th - 12);
+        tip.style.left = lx + 'px'; tip.style.top = ly + 'px';
+      };
+      cv.addEventListener('pointermove', move); cv.addEventListener('pointerdown', move);
+      cv.addEventListener('pointerleave', () => { P.hover = null; tip.hidden = true; P.dirty = true; schedule(); });
+    }
+    new ResizeObserver(P.resize).observe(box);
+    plots.push(P); return P;
+  }
+  let raf = 0;
+  function schedule() { if (!raf) raf = requestAnimationFrame(() => { raf = 0; for (const P of plots) if (P.dirty) { P.dirty = false; P.ctx.clearRect(0, 0, P.L.W, P.L.H); P.draw(P); } }); }
+  const dirty = (...ps) => { ps.forEach(p => p.dirty = true); schedule(); };
+  const sq = w => Math.round(Math.min(Math.max(w * 0.78, 260), 470));
+  const wide = w => Math.round(Math.min(Math.max(w * 0.5, 240), 360));
+  const nearest = (P, pts, x, y, rmax = 24) => { let best = -1, bd = rmax * rmax; pts.forEach(([a, b], k) => { const dx = P.px(a) - x, dy = P.py(b) - y, d = dx * dx + dy * dy; if (d < bd) { bd = d; best = k; } }); return best; };
+
+  // generic calibration drawing
+  function drawCal(P, sets, maxV) {
+    const m = maxV || 0.4;
+    P.dom(0, m, 0, m);
+    const t = ticks(0, m, 4);
+    P.axes(t, t, v => Math.round(v * 100) + '%', v => Math.round(v * 100) + '%', 'Forecast probability', 'Actual win rate');
+    P.clip();
+    P.line([[0, 0], [m, m]], C.muted, 1.5, [5, 4]);
+    for (const s of sets) {
+      if (s.err) for (const b of s.pts) { const se = Math.sqrt(b.act * (1 - b.act) / b.n) * 1.96; P.ctx.strokeStyle = s.col; P.ctx.globalAlpha = .45; P.ctx.lineWidth = 1.5; P.ctx.beginPath(); P.ctx.moveTo(P.px(b.mp), P.py(b.act - se)); P.ctx.lineTo(P.px(b.mp), P.py(b.act + se)); P.ctx.stroke(); P.ctx.globalAlpha = 1; }
+      if (s.join) P.line(s.pts.map(b => [b.mp, b.act]), s.col, 1.2);
+      s.pts.forEach((b, k) => P.dot(b.mp, b.act, P.hover && P.hover.set === s.key && P.hover.k === k ? 6.5 : 4.5, s.col, true));
+      if (s.labels) { P.ctx.fillStyle = C.ink; P.ctx.font = '11px "JetBrains Mono", monospace'; P.ctx.textAlign = 'left'; P.ctx.textBaseline = 'bottom'; s.pts.forEach((b, k) => { if (k < 6 || k === 9) P.ctx.fillText(String(k + 1), P.px(b.mp) + 6, P.py(b.act) - 3); }); }
+    }
+    P.ctx.restore();
+  }
+  function calHover(sets, label) {
+    return (P, x, y) => {
+      let best = null, bd = 22 * 22;
+      for (const s of sets()) s.pts.forEach((b, k) => { const dx = P.px(b.mp) - x, dy = P.py(b.act) - y, d = dx * dx + dy * dy; if (d < bd) { bd = d; best = { set: s.key, k, b, s }; } });
+      if (!best) return null;
+      const b = best.b;
+      best.html = `<b>${label(best)}</b><br>${int(b.n)} horses<br>forecast ${pct(b.mp, 2)}<br>actual ${pct(b.act, 2)}<br>error ${pts(b.act - b.mp, 2)}`;
+      return best;
+    };
+  }
+
+  // ---------- section 1 ----------
+  const calSets = () => S.view === 'bins'
+    ? [{ key: 'pub', pts: F.calPub, col: C.accent, err: true }]
+    : [{ key: 'rank', pts: F.rank.map(b => ({ n: b.n, mp: b.imp, act: b.act })), col: C.accent, err: true, join: true, labels: true }];
+  const pCal = makePlot('cvCal', sq, { ml: 50, mr: 12, mt: 10, mb: 42 }, P => drawCal(P, calSets()),
+    calHover(calSets, h => S.view === 'bins' ? `Bin ${h.k + 1} of 20` : (h.k === 0 ? 'Favourites (rank 1)' : `Rank ${h.k + 1}`)));
+  function renderS1() {
+    $('viewBins').setAttribute('aria-pressed', S.view === 'bins'); $('viewRank').setAttribute('aria-pressed', S.view === 'rank');
+    $('calTitle').textContent = S.view === 'bins' ? 'Calibration: 20 equal-sized groups of horses' : 'Calibration by betting rank (labels = rank)';
+    const f = F.rank[0];
+    $('calNote').textContent = S.view === 'bins'
+      ? `${F.calPub[19].act > F.calPub[19].mp && F.calPub[0].act < F.calPub[0].mp ? 'Longshot bins sit below the line and the top bin above it. ' : ''}Top bin: forecast ${pct(F.calPub[19].mp)}, actual ${pct(F.calPub[19].act)}. Bottom bin: forecast ${pct(F.calPub[0].mp, 2)}, actual ${pct(F.calPub[0].act, 2)}.`
+      : `The favourite wins ${pct(f.act)} of races against ${pct(f.imp)} implied. ${F.rank.slice(1).filter(b => b.act < b.imp).length} of ranks 2 to 10 win less often than implied.`;
+    // venue
+    const vn = ['Happy Valley', 'Sha Tin', 'All races'];
+    $('venueTab').tBodies[0].innerHTML = F.venue.map((b, k) => `<tr${k === 2 ? ' class="hl"' : ''}><td>${vn[k]}</td><td>${int(b.races)}</td><td>${fx(b.fs, 1)}</td><td class="mod">${pct(b.act)}</td><td class="pub">${pct(b.imp)}</td><td>${pts(b.act - b.imp)}</td></tr>`).join('');
+    $('rankTab').tBodies[0].innerHTML = F.rank.map((b, k) => `<tr${k === 0 ? ' class="hl"' : ''}><td>${k + 1}</td><td>${int(b.n)}</td><td class="mod">${pct(b.act)}</td><td class="pub">${pct(b.imp)}</td><td>${pts(b.act - b.imp)}</td></tr>`).join('');
+    renderOdds(); dirty(pCal);
+  }
+  function renderOdds() {
+    let o = parseFloat($('oddsIn').value); if (!isFinite(o) || o < 1) o = 1; if (o > 999) o = 999;
+    $('oddsOut').innerHTML = `<span>Implied probability 1/O</span><span>${pct(1 / o)}</span><span>$10 on a winner returns</span><span>$${fx(10 * o, 2)}</span>`;
+  }
+  { // book statistics
+    let sd = 0, fr = 0, fp = 0, cap = 0; for (let r = 0; r < R; r++) { sd += bookDec[r]; const i = favIdx[r]; fr += win[i] * O[i]; } for (let i = 0; i < N; i++) if (O[i] >= 99) cap++;
+    sd /= R; fr = fr / R - 1;
+    F.bookDec = sd; F.takeAvg = 1 - 1 / sd;
+    $('bookKV').innerHTML = `<span>Average Σ 1/O per race</span><span>${fx(sd, 3)}</span><span>Implied take 1 − 1/Σ(1/O)</span><span>${pct(F.takeAvg)}</span><span>Return on $1 on every favourite</span><span>${pct(fr)}</span><span>Horses at the 99 cap</span><span>${pct(cap / N)}</span>`
+      + `<span style="grid-column:1/-1" class="hint">The Jockey Club deducts 17.5% of the win pool; rounding payouts down to 0.1 takes a little more. ${int(nIncomplete)} races have Σ 1/O below 1.15 because runners are missing from the data; they stay in the model fits but are not bet.</span>`;
+  }
+
+  // ---------- section 2 ----------
+  const adjC = new Float64Array(N);
+  let calAdj = null;
+  function exampleRace() { for (let r = 0; r < R; r++) if (rN[r] === 14 && pub[favIdx[r]] > 0.24 && pub[favIdx[r]] < 0.3 && rDay[r] > 2500) return r; return 0; }
+  const pNll = makePlot('cvNll', wide, { ml: 54, mr: 12, mt: 10, mb: 40 }, P => {
+    if (!F.curve) return;
+    const mn = Math.min(...F.curve.map(c => c[1]), F.pubFit.nll);
+    const ys = F.curve.map(([a, v]) => [a, v - mn]);
+    const ymax = Math.max(...ys.map(p => p[1])) * 1.05;
+    P.dom(0.75, 1.4, 0, ymax);
+    P.axes(ticks(0.75, 1.4, 7), ticks(0, ymax, 4), v => v.toFixed(1), v => int(v), 'α', 'Δ negative log-likelihood');
+    P.clip();
+    P.line([[0.75, 1.92], [1.4, 1.92]], C.muted, 1.2, [5, 4]);
+    P.line(ys, C.accent, 2.2);
+    P.dot(F.alphaHat, 0, 5.5, C.curve, true);
+    P.dot(S.alpha, nllAlpha(S.alpha, ALLR) - mn, 6, C.ball, true);
+    if (P.hover) { const x = P.px(P.hover.a); P.ctx.strokeStyle = C.muted; P.ctx.lineWidth = 1; P.ctx.beginPath(); P.ctx.moveTo(x, P.L.mt); P.ctx.lineTo(x, P.L.H - P.L.mb); P.ctx.stroke(); }
+    P.ctx.restore();
+  }, (P, x) => {
+    const a = Math.min(1.4, Math.max(0.75, P.ix(x))); if (x < P.L.ml || x > P.L.W - P.L.mr) return null;
+    const v = nllAlpha(a, ALLR), mn = F.pubFit.nll;
+    return { a, html: `<b>α = ${a.toFixed(3)}</b><br>−log L = ${fx(v, 1)}<br>above the minimum by ${fx(v - mn, 2)}` };
+  });
+  const pEx = makePlot('cvEx', w => Math.round(Math.min(Math.max(w * 0.85, 250), 380)), { ml: 46, mr: 10, mt: 10, mb: 40 }, P => {
+    if (!F.curve) return;
+    const r = S.exRace, a = rS[r], b = rS[r + 1], idx = []; for (let i = a; i < b; i++) idx.push(i); idx.sort((x, y) => rank[x] - rank[y]);
+    const ymax = Math.max(...idx.map(i => Math.max(pub[i], adjC[i]))) * 1.12;
+    P.dom(0, idx.length, 0, ymax);
+    P.axes([], ticks(0, ymax, 4), () => '', v => Math.round(v * 100) + '%', 'Horses, favourite first (★ = winner)', 'Win probability');
+    const { ctx } = P, bw = (P.px(1) - P.px(0));
+    idx.forEach((i, k) => {
+      const x0 = P.px(k) + bw * 0.12, w = bw * 0.36;
+      ctx.fillStyle = C.curve; ctx.fillRect(x0, P.py(pub[i]), w, P.py(0) - P.py(pub[i]));
+      ctx.fillStyle = C.accent; ctx.fillRect(x0 + w + 1, P.py(adjC[i]), w, P.py(0) - P.py(adjC[i]));
+      if (P.hover && P.hover.k === k) { ctx.strokeStyle = C.ink; ctx.lineWidth = 1; ctx.strokeRect(P.px(k) + 1.5, P.L.mt + 1.5, bw - 3, P.py(0) - P.L.mt - 3); }
+      ctx.fillStyle = C.muted; ctx.font = '11px "JetBrains Mono", monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+      ctx.fillText((win[i] ? '★' : '') + hno[i], P.px(k + 0.5), P.L.H - P.L.mb + 6);
+    });
+  }, (P, x) => {
+    const r = S.exRace, n = rN[r], k = Math.floor(P.ix(x)); if (k < 0 || k >= n) return null;
+    const idx = []; for (let i = rS[r]; i < rS[r + 1]; i++) idx.push(i); idx.sort((x, y) => rank[x] - rank[y]); const i = idx[k];
+    return { k, html: `<b>Horse ${hno[i]}${win[i] ? ' · won' : ''}</b><br>payout ${fx(O[i], 1)}<br>public ${pct(pub[i], 2)}<br>adjusted ${pct(adjC[i], 2)}<br>shift ${pts(adjC[i] - pub[i], 2)}` };
+  });
+  const cal2Sets = () => [{ key: 'b', pts: F.calPub, col: C.curve }, { key: 'a', pts: calAdj, col: C.accent }];
+  const pCal2 = makePlot('cvCal2', w => Math.round(Math.min(Math.max(w * 0.85, 250), 380)), { ml: 46, mr: 10, mt: 10, mb: 40 }, P => { if (calAdj) drawCal(P, cal2Sets()); },
+    calHover(cal2Sets, h => (h.set === 'b' ? 'Before' : 'After') + `, bin ${h.k + 1}`));
+  let s2pending = false;
+  function renderS2(full) {
+    probs([S.alpha], adjC);
+    if (full !== false) calAdj = calib(adjC, ALLR);
+    $('alphaOut').textContent = S.alpha.toFixed(3); $('alpha').value = S.alpha;
+    const r = S.exRace;
+    $('exTitle').textContent = `Example race: ${dateOf(rDay[r])}, ${rVen[r] ? 'Sha Tin' : 'Happy Valley'}, ${rN[r]} runners`;
+    const nl = nllAlpha(S.alpha, ALLR), bA = brier(adjC, ALLR);
+    const nr = R - nWin.reduce((s, v) => s + (v !== 1), 0);
+    $('alphaKV').innerHTML = `<span>MLE α̂ (SE)</span><span>${fx(F.alphaHat, 3)} (${fx(F.alphaSE, 3)})</span><span>95% interval α̂ ± 1.96 SE</span><span>${fx(F.alphaHat - 1.96 * F.alphaSE, 3)} to ${fx(F.alphaHat + 1.96 * F.alphaSE, 3)}</span><span>−log L at α = 1</span><span>${fx(F.nll1, 1)}</span><span>−log L at α̂</span><span>${fx(F.pubFit.nll, 1)}</span><span>−log L at your α</span><span>${fx(nl, 1)}</span><span>LR test of α = 1 (1 df)</span><span>χ² = ${fx(2 * (F.nll1 - F.pubFit.nll), 1)}</span><span>Races in the likelihood</span><span>${int(nr)}</span>`;
+    const rows = [['Raw public p', F.brierPub, 'pub'], [`Your α = ${S.alpha.toFixed(3)}`, bA, 'mod'], [`MLE α̂ = ${F.alphaHat.toFixed(3)}`, F.brierAdj, 'mod']];
+    $('brier2').tBodies[0].innerHTML = rows.map(([n, b, c]) => `<tr><td>${n}</td><td class="${c}">${fx(b, 5)}</td><td>${pct((F.brierPub - b) / F.brierPub, 2)}</td></tr>`).join('');
+    dirty(pNll, pEx, pCal2);
+  }
+  function s2Slider() { if (s2pending) return; s2pending = true; requestAnimationFrame(() => { s2pending = false; renderS2(); }); }
+
+  // ---------- section 3 ----------
+  const cal3Sets = () => [{ key: 'f', pts: S.evalOut ? F.oCal : F.calFull, col: C.fit, err: true }];
+  const pCal3 = makePlot('cvCal3', w => Math.round(Math.min(Math.max(w * 0.85, 250), 380)), { ml: 46, mr: 10, mt: 10, mb: 40 }, P => { if (F.calFull) drawCal(P, cal3Sets()); },
+    calHover(cal3Sets, h => `Full model, bin ${h.k + 1}`));
+  const PNAMES = ['α · log(public p)', 'β jockey win rate', 'β trainer win rate', 'β draw (z-score)', 'β rating diff / 10'];
+  function renderS3() {
+    $('evIn').setAttribute('aria-pressed', !S.evalOut); $('evOut').setAttribute('aria-pressed', S.evalOut);
+    const fit = S.evalOut ? F.oFull : F.full, pf = S.evalOut ? F.oPub : F.pubFit;
+    $('coefTab').tBodies[0].innerHTML = fit.beta.map((b, j) => `<tr><td>${PNAMES[j]}</td><td class="ful">${fx(b, 3)}</td><td>${fx(fit.se[j], 3)}</td><td>${fx(j === 0 ? (b - 1) / fit.se[j] : b / fit.se[j], 1)}${j === 0 ? '<span class="chip" style="margin-left:4px">vs 1</span>' : ''}</td><td>${j === 0 ? fx(pf.beta[0], 3) : '–'}</td></tr>`).join('');
+    $('cal3Title').textContent = S.evalOut ? `Calibration on later races (${int(F.nTest)})` : 'Calibration of the full model (all races)';
+    $('cutNote').textContent = `Training: ${int(F.nTrain)} races before ${dateOf(F.cutDay)}. Test: ${int(F.nTest)} later races, to ${dateOf(rDay[R - 1])}.`;
+    let rows;
+    if (!S.evalOut) {
+      $('cmpLabel').textContent = 'Model comparison, all races (in-sample, as in the case study)';
+      const llp = logloss(pub, ALLR), lla = logloss(F.adjHat, ALLR), llf = logloss(F.full.c, ALLR);
+      rows = [['Raw public odds', F.brierPub, llp, 'pub'], ['Public adjusted (α)', F.brierAdj, lla, 'mod'], ['Full combined', F.brierFull, llf, 'ful']];
+    } else {
+      $('cmpLabel').textContent = `Model comparison on ${int(F.nTest)} later races (fitted on earlier races only)`;
+      const s = F.oStats;
+      rows = [['Raw public odds', s[0].b, s[0].ll, 'pub'], ['Public adjusted (α)', s[1].b, s[1].ll, 'mod'], ['Full combined', s[2].b, s[2].ll, 'ful']];
+    }
+    $('cmpTab').tBodies[0].innerHTML = rows.map(([n, b, ll, c], k) => `<tr><td>${n}</td><td class="${c}">${fx(b, 5)}</td><td>${k ? pct((rows[0][1] - b) / rows[0][1], 2) : '—'}</td><td>${fx(ll, 4)}</td></tr>`).join('');
+    const lr = S.evalOut ? 2 * (F.oPub.nll - F.oFull.nll) : F.lr, p = chi2sf4(lr);
+    $('lrBox').innerHTML = `<p><b>Likelihood ratio test</b> (${S.evalOut ? 'training races' : 'all races'}): LR = 2(ℓ<sub>full</sub> − ℓ<sub>public</sub>) = <b>${fx(lr, 2)}</b> on 4 df, p = <b>${p < 0.0001 ? p.toExponential(1) : fx(p, 4)}</b>. ${p < 0.05 ? 'The four factors add information beyond the odds at the 5% level.' : 'Not significant at the 5% level.'}</p>`
+      + `<p class="hint">Log-loss = −log c<sub>winner</sub> per race. Brier and log-loss need not agree: ${rows[2][1] > rows[1][1] ? 'here the full model has the better likelihood but a slightly worse Brier score than α alone.' : 'here the full model is ahead on both.'}</p>`;
+    const zj = fit.beta[1] / fit.se[1], zt = fit.beta[2] / fit.se[2], zd = fit.beta[3] / fit.se[3];
+    $('signBox').innerHTML = `<p><b>Why are the jockey and trainer signs negative?</b> The odds already price the jockey and trainer. Bettors pile onto famous names, so given the odds, a top jockey's horse is slightly overbet. The factor corrects that double counting. The jockey effect is borderline (z = ${fx(zj, 1)}), the trainer effect is noise (z = ${fx(zt, 1)}). The clearest signal is the draw (z = ${fx(zd, 1)}): outside gates do a little better than the crowd expects.</p>`;
+    const it = F.full.trace;
+    $('iterTab').tBodies[0].innerHTML = it.map(t => `<tr><td>${t.it}</td><td>${fx(t.nll, 3)}</td><td>${t.mx < 1e-4 ? t.mx.toExponential(1) : fx(t.mx, 4)}</td></tr>`).join('');
+    $('fitTime').textContent = `Full model on all races: ${it.length} Newton steps in ${fx(F.full.ms, 0)} ms (${int(N)} horses × 5 parameters). Starting values α = 1, β = 0.`;
+    const rk = F.rank[0];
+    const rep = [
+      ['Favourite wins', pct(rk.act)], ['Favourite implied', pct(rk.imp)],
+      ['Bias, Happy Valley', pts(F.venue[0].act - F.venue[0].imp)], ['Bias, Sha Tin', pts(F.venue[1].act - F.venue[1].imp)],
+      ['α̂ (public only)', fx(F.alphaHat, 3)], ['Brier gain with α̂', pct((F.brierPub - F.brierAdj) / F.brierPub, 2)],
+      ['LR test, 4 df', 'p = ' + fx(F.lrP, 3)]
+    ];
+    $('repTab').tBodies[0].innerHTML = rep.map(r => `<tr><td>${r[0]}</td><td class="mod">${r[1]}</td></tr>`).join('');
+    dirty(pCal3);
+  }
+
+  // ---------- section 4 ----------
+  const KCOL = () => [C.coinB, C.fit, C.accent, C.ball];
+  const KM = [0.25, 0.5, 1, 2], KN = ['¼ Kelly', '½ Kelly', 'Kelly', '2× Kelly'];
+  const g = (f, b, p) => p * Math.log(1 + b * f) + (1 - p) * Math.log(1 - f);
+  let SIM = null;
+  function mulberry32(s) { return function () { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function kellyF() { const b = S.kb, p = S.kp; return (b * p - (1 - p)) / b; }
+  function frac(v) { // nice fraction label for f*
+    for (let d = 2; d <= 64; d++) { const n = Math.round(v * d); if (n > 0 && Math.abs(v - n / d) < 1e-9) return n + '/' + d; }
+    return null;
+  }
+  function runSim() {
+    const fs = kellyF(), T = S.nBets, Mp = 400, rnd = mulberry32(S.seed * 7919 + 13);
+    const fr = KM.map(m => Math.min(Math.max(m * fs, 0), 0.999));
+    const step = Math.max(1, Math.floor(T / 200)), nS = Math.floor(T / step) + 1;
+    const lw = KM.map(() => new Float64Array(Mp * nS)), fin = KM.map(() => new Float64Array(Mp));
+    const up = fr.map(f => Math.log10(1 + S.kb * f)), dn2 = fr.map(f => Math.log10(1 - f));
+    for (let m = 0; m < Mp; m++) {
+      const w = [0, 0, 0, 0];
+      for (let t = 1; t <= T; t++) {
+        const won = rnd() < S.kp;
+        for (let k = 0; k < 4; k++) w[k] += won ? up[k] : dn2[k];
+        if (t % step === 0) { const s = t / step; for (let k = 0; k < 4; k++) lw[k][m * nS + s] = w[k]; }
+      }
+      for (let k = 0; k < 4; k++) fin[k][m] = w[k];
+    }
+    const q = (arr, pr) => { const a = Array.from(arr).sort((x, y) => x - y); return a[Math.min(a.length - 1, Math.floor(pr * a.length))]; };
+    const paths = KM.map((_, k) => { const med = [], lo = []; for (let s = 0; s < nS; s++) { const col = new Float64Array(Mp); for (let m = 0; m < Mp; m++) col[m] = lw[k][m * nS + s]; med.push([s * step, q(col, 0.5)]); lo.push([s * step, q(col, 0.05)]); } return { med, lo }; });
+    SIM = { fs, fr, T, paths, finMed: fin.map(a => q(a, 0.5)), fin5: fin.map(a => q(a, 0.05)), below: fin.map(a => a.filter(v => v < 0).length / Mp) };
+  }
+  const pSim = makePlot('cvSim', wide, { ml: 62, mr: 22, mt: 10, mb: 40 }, P => {
+    if (!SIM) return;
+    if (SIM.fs <= 0) { P.dom(0, 1, 0, 1); P.ctx.fillStyle = C.muted; P.ctx.font = '14px "Atkinson Hyperlegible", sans-serif'; P.ctx.textAlign = 'center'; P.ctx.fillText('No edge (bp ≤ q): Kelly says bet nothing.', P.L.W / 2, P.L.H / 2); return; }
+    let lo = 0, hi = 0; SIM.paths.forEach(p => { p.med.concat(p.lo).forEach(([, v]) => { lo = Math.min(lo, v); hi = Math.max(hi, v); }); });
+    lo = Math.max(lo, -12); const pad = (hi - lo) * 0.06 || 1; lo -= pad; hi += pad;
+    P.dom(0, SIM.T, lo, hi);
+    const st = Math.max(1, niceStep(hi - lo, 5)), yt = []; for (let v = Math.ceil(lo / st) * st; v <= hi; v += st) yt.push(Math.round(v));
+    const SUP = { '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
+    const lab = v => v === 0 ? '1×' : v === 1 ? '10×' : v === 2 ? '100×' : v === -1 ? '0.1×' : v === -2 ? '0.01×' : '10' + String(v).split('').map(ch => SUP[ch]).join('') + '×';
+    P.axes(ticks(0, SIM.T, 5), yt, v => int(v), lab, 'Bets', 'Bankroll (log scale)');
+    P.clip(); const col = KCOL();
+    P.line([[0, 0], [SIM.T, 0]], C.muted, 1, [2, 3]);
+    SIM.paths.forEach((p, k) => { P.line(p.lo, col[k], 1.5, [5, 4]); P.line(p.med, col[k], 2.4); });
+    if (P.hover) { const x = P.px(P.hover.t); P.ctx.strokeStyle = C.muted; P.ctx.lineWidth = 1; P.ctx.beginPath(); P.ctx.moveTo(x, P.L.mt); P.ctx.lineTo(x, P.L.H - P.L.mb); P.ctx.stroke(); }
+    P.ctx.restore();
+  }, (P, x) => {
+    if (!SIM || SIM.fs <= 0 || x < P.L.ml || x > P.L.W - P.L.mr) return null;
+    const t = P.ix(x), s = Math.max(0, Math.min(SIM.paths[0].med.length - 1, Math.round(t / (SIM.paths[0].med[1] ? SIM.paths[0].med[1][0] : 1))));
+    const tt = SIM.paths[0].med[s][0];
+    const mult = v => { const m = Math.pow(10, v); return m >= 1000 ? m.toExponential(1) + '×' : fx(m, 2) + '×'; };
+    return { t: tt, html: `<b>After ${int(tt)} bets</b><br>` + KN.map((n, k) => `${n}: median ${mult(SIM.paths[k].med[s][1])}, 5th pct ${mult(SIM.paths[k].lo[s][1])}`).join('<br>') };
+  });
+  const pG = makePlot('cvG', w => Math.round(Math.min(Math.max(w * 0.7, 220), 320)), { ml: 58, mr: 10, mt: 10, mb: 40 }, P => {
+    const fs = kellyF(); if (fs <= 0) { P.dom(0, 1, 0, 1); return; }
+    const fmax = Math.min(0.999, 2.6 * fs), pts2 = [];
+    for (let k = 0; k <= 200; k++) { const f = fmax * k / 200; pts2.push([f, g(f, S.kb, S.kp)]); }
+    const gm = g(fs, S.kb, S.kp), lo = Math.min(-gm * 0.6, ...pts2.map(p => p[1])), hi = gm * 1.15;
+    P.dom(0, fmax, Math.max(lo, -gm * 1.5), hi);
+    P.axes(ticks(0, fmax, 4), ticks(Math.max(lo, -gm * 1.5), hi, 4), v => pct(v, v < 0.1 ? 1 : 0), v => { if (Math.abs(v) < 1e-12) return '0'; const d = Math.max(0, -Math.floor(Math.log10(Math.abs(v))) ); return (v < 0 ? '−' : '') + Math.abs(v).toFixed(d); }, 'Fraction of bankroll staked f', 'g(f) per bet');
+    P.clip(); P.line([[0, 0], [fmax, 0]], C.muted, 1, [2, 3]); P.line(pts2, C.accent, 2.2);
+    const col = KCOL(); KM.forEach((m, k) => { const f = Math.min(m * fs, 0.999); if (f <= fmax) P.dot(f, g(f, S.kb, S.kp), 5.5, col[k], true); });
+    if (P.hover) P.dot(P.hover.f, g(P.hover.f, S.kb, S.kp), 4, C.ink);
+    P.ctx.restore();
+  }, (P, x) => {
+    const fs = kellyF(); if (fs <= 0 || x < P.L.ml || x > P.L.W - P.L.mr) return null;
+    const f = Math.max(0, P.ix(x)), gv = g(f, S.kb, S.kp), gm = g(fs, S.kb, S.kp);
+    return { f, html: `<b>f = ${pct(f, 2)}</b> (${fx(f / fs, 2)} × Kelly)<br>g = ${gv.toExponential(3)} per bet<br>${pct(gv / gm, 0)} of the Kelly growth` };
+  });
+  function renderS4(rerun) {
+    $('kbOut').textContent = fx(S.kb, 1).replace(/\.0$/, ''); $('kpOut').textContent = S.kp.toFixed(3);
+    $('kb').value = S.kb; $('kp').value = S.kp; $('nBetsOut').textContent = int(S.nBets);
+    const fs = kellyF(), b = S.kb, p = S.kp, edge = b * p - (1 - p), fl = frac(fs);
+    $('kellyBig').textContent = fs > 0 ? `f* = ${fl || pct(fs, 2)}` : 'f* ≤ 0: no bet';
+    $('kellyKV').innerHTML = `<span>Edge bp − q (profit per $1)</span><span>${sg(edge, 3)}</span><span>Kelly f* = edge / b</span><span>${fs > 0 ? pct(fs, 2) : '0%'}</span><span>Payout O = b + 1</span><span>${fx(b + 1, 1)}</span><span>Break-even p = 1/(b+1)</span><span>${fx(1 / (b + 1), 3)}</span>`;
+    $('simLegend').innerHTML = KM.map((m, k) => `<span><i class="sw line" style="border-color:${KCOL()[k]}"></i>${KN[k]}</span>`).join('') + '<span><i class="sw dash"></i>5th percentile</span>';
+    if (rerun !== false) runSim();
+    if (fs > 0) {
+      const gm = g(fs, b, p);
+      const mult = v => { const m = Math.pow(10, v); return m >= 1e4 || m < 0.01 ? m.toExponential(1) + '×' : m >= 100 ? int(m) + '×' : fx(m, 2) + '×'; };
+      $('simTab').tBodies[0].innerHTML = KM.map((m, k) => { const f = SIM.fr[k], gg = f < 1 ? g(f, b, p) : -Infinity; return `<tr><td>${KN[k]}</td><td>${pct(f, 2)}</td><td>${gg.toExponential(2)}</td><td>${pct(gg / gm, 0)}</td><td>${mult(SIM.finMed[k])}</td><td>${mult(SIM.fin5[k])}</td><td>${pct(SIM.below[k], 0)}</td></tr>`; }).join('');
+      const h = g(fs / 2, b, p) / gm;
+      $('simNote').textContent = `Half Kelly earns ${pct(h, 0)} of the Kelly growth rate with half the stake, so half the swings in log-wealth. 2× Kelly grows at ${pct(g(Math.min(2 * fs, 0.999), b, p) / gm, 0)} of Kelly, and ${pct(SIM.below[3], 0)} of its paths end below where they started (Kelly: ${pct(SIM.below[2], 0)}). Medians and percentiles are over 400 simulated paths of ${int(S.nBets)} bets.`;
+    } else { $('simTab').tBodies[0].innerHTML = ''; $('simNote').textContent = 'With no edge every positive stake has negative growth.'; }
+    dirty(pSim, pG);
+  }
+
+  // ---------- Kelly for one race (Smoczynski-Tomkins) ----------
+  function kellyRace(c, o, cand) { // arrays for one race, returns stakes and R
+    const n = c.length, ord = []; for (let k = 0; k < n; k++) if (!cand || cand[k]) ord.push(k);
+    ord.sort((a, b) => c[b] * o[b] - c[a] * o[a]);
+    let Rt = 1, sp = 0, sqv = 0; const set = [];
+    for (const k of ord) {
+      if (c[k] * o[k] <= Rt) break;
+      const sp2 = sp + c[k], sq2 = sqv + 1 / o[k]; if (sq2 >= 1) break;
+      set.push(k); sp = sp2; sqv = sq2; Rt = (1 - sp) / (1 - sqv);
+    }
+    const f = new Float64Array(n); for (const k of set) f[k] = Math.max(0, c[k] - Rt / o[k]);
+    return { f, R: Rt, set };
+  }
+  const takeOdds = (r, i, t) => t >= 21 ? O[i] : O[i] * bookDec[r] * (1 - t / 100);
+  const takeLabel = t => t >= 21 ? 'Actual' : t + '%';
+
+  // ---------- section 5 ----------
+  let RACE = null;
+  function computeRace() {
+    const r = S.race, a = rS[r], b = rS[r + 1], n = b - a, c = [], o = [];
+    for (let i = a; i < b; i++) { c.push(F.full.c[i]); o.push(takeOdds(r, i, S.take5)); }
+    const k = kellyRace(c, o), F2 = k.f.reduce((s, v) => s + v, 0);
+    let G = 0; for (let j = 0; j < n; j++) G += c[j] * Math.log(1 - F2 + k.f[j] * o[j]);
+    let best = { G: 0, j: -1, f: 0 }; for (let j = 0; j < n; j++) { if (c[j] * o[j] <= 1) continue; const f = (c[j] * o[j] - 1) / (o[j] - 1); const gg = c[j] * Math.log(1 + f * (o[j] - 1)) + (1 - c[j]) * Math.log(1 - f); if (gg > best.G) best = { G: gg, j, f }; }
+    RACE = { r, a, n, c, o, f: k.f, R: k.R, set: k.set, F: F2, G, best };
+  }
+  const pRace = makePlot('cvRace', wide, { ml: 46, mr: 10, mt: 10, mb: 40 }, P => {
+    if (!RACE) return;
+    const { a, n, c, o, f } = RACE, idx = Array.from({ length: n }, (_, k) => k).sort((x, y) => rank[a + x] - rank[a + y]);
+    const ymax = Math.max(...idx.map(k => Math.max(pub[a + k], c[k], f[k], 1 / o[k]))) * 1.12;
+    P.dom(0, n, 0, ymax);
+    P.axes([], ticks(0, ymax, 4), () => '', v => Math.round(v * 100) + '%', 'Horse number, favourite first (★ = winner)', 'Probability or stake');
+    const { ctx } = P, bw = P.px(1) - P.px(0);
+    idx.forEach((k, pos) => {
+      const i = a + k, x0 = P.px(pos) + bw * 0.1, w = bw * 0.26;
+      ctx.fillStyle = C.curve; ctx.fillRect(x0, P.py(pub[i]), w, P.py(0) - P.py(pub[i]));
+      ctx.fillStyle = C.accent; ctx.fillRect(x0 + w + 1, P.py(c[k]), w, P.py(0) - P.py(c[k]));
+      if (f[k] > 0) { ctx.fillStyle = C.fit; ctx.fillRect(x0 + 2 * w + 2, P.py(f[k]), w, P.py(0) - P.py(f[k])); }
+      ctx.strokeStyle = C.muted; ctx.lineWidth = 1.5; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(P.px(pos) + 2, P.py(1 / o[k])); ctx.lineTo(P.px(pos + 1) - 2, P.py(1 / o[k])); ctx.stroke(); ctx.setLineDash([]);
+      if (P.hover && P.hover.pos === pos) { ctx.strokeStyle = C.ink; ctx.lineWidth = 1; ctx.strokeRect(P.px(pos) + 1.5, P.L.mt + 1.5, bw - 3, P.py(0) - P.L.mt - 3); }
+      ctx.fillStyle = C.muted; ctx.font = '11px "JetBrains Mono", monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+      ctx.fillText((win[i] ? '★' : '') + hno[i], P.px(pos + 0.5), P.L.H - P.L.mb + 6);
+    });
+  }, (P, x) => {
+    if (!RACE) return null;
+    const pos = Math.floor(P.ix(x)); if (pos < 0 || pos >= RACE.n) return null;
+    const { a, n, c, o, f } = RACE, idx = Array.from({ length: n }, (_, k) => k).sort((x2, y) => rank[a + x2] - rank[a + y]), k = idx[pos], i = a + k;
+    return { pos, html: `<b>Horse ${hno[i]}${win[i] ? ' · won' : ''}</b><br>payout ${fx(o[k], 2)} (1/O = ${pct(1 / o[k], 1)})<br>public ${pct(pub[i], 2)} · model ${pct(c[k], 2)}<br>edge ${pct(c[k] * o[k] - 1, 1)}<br>Kelly stake ${pct(f[k], 2)}` };
+  });
+  function fillMeetings() {
+    $('mtgSel').innerHTML = meetings.map((m, k) => `<option value="${k}">${dateOf(m.day)} · ${rVen[m.races[0]] ? 'Sha Tin' : 'Happy Valley'}</option>`).join('');
+  }
+  function fillRaces(k) {
+    $('raceSel').innerHTML = meetings[k].races.map((r, j) => `<option value="${r}">Race ${j + 1} · ${rN[r]} runners · ${M.dist[rDist[r]]} m</option>`).join('');
+  }
+  function renderS5() {
+    computeRace();
+    const r = S.race, mk = meetOfRace[r];
+    if (+$('mtgSel').value !== mk) { $('mtgSel').value = mk; fillRaces(mk); }
+    $('raceSel').value = r;
+    $('take5Out').textContent = takeLabel(S.take5); $('take5').value = S.take5;
+    const pos = meetings[mk].races.indexOf(r) + 1, cls = M.cls[rCls[r]];
+    $('raceTitle').textContent = `${dateOf(rDay[r])}, ${rVen[r] ? 'Sha Tin' : 'Happy Valley'}, race ${pos}: ${rN[r]} runners, ${M.dist[rDist[r]]} m, ${M.going[rGo[r]].toLowerCase()}${cls >= 1 && cls <= 5 ? ', class ' + cls : ''}`;
+    const { a, n, c, o, f } = RACE, idx = Array.from({ length: n }, (_, k) => k).sort((x, y) => rank[a + x] - rank[a + y]);
+    $('raceTab').tBodies[0].innerHTML = idx.map(k => { const i = a + k, e = c[k] * o[k] - 1; return `<tr${f[k] > 0 ? ' class="hl"' : ''}><td>${hno[i]}</td><td>${fx(o[k], S.take5 >= 21 ? 1 : 2)}</td><td class="pub">${pct(pub[i], 1)}</td><td class="mod">${pct(c[k], 1)}</td><td class="${e > 0 ? 'pos' : 'neg'}">${sg(e * 100, 1)}%</td><td class="${f[k] > 0 ? 'pos' : 'neg'}">${f[k] > 0 ? pct(f[k], 2) : '–'}</td><td>${win[i] ? '★ won' : ''}</td></tr>`; }).join('');
+    const hedge = RACE.set.filter(k => c[k] * o[k] < 1).length;
+    const ret = RACE.set.length ? (1 - RACE.F + RACE.set.reduce((s, k) => s + (win[a + k] ? f[k] * o[k] : 0), 0)) : 1;
+    $('raceKV').innerHTML = `<span>Horses bet</span><span>${RACE.set.length}</span><span>Threshold R</span><span>${fx(RACE.R, 3)}</span><span>Total stake</span><span>${pct(RACE.F, 2)}</span><span>Expected log growth</span><span>${RACE.G.toExponential(2)}</span><span>Best single-horse Kelly</span><span>${RACE.best.j >= 0 ? RACE.best.G.toExponential(2) : 'no bet'}</span><span>Bankroll after the race</span><span>${fx(ret, 4)}×</span><span>Actual take this race</span><span>${pct(1 - 1 / bookDec[r])}</span>`;
+    let msg;
+    if (!RACE.set.length) msg = `<p>No bet. No horse has c·O above 1 at these payouts, so Kelly keeps all the cash.${S.take5 >= 21 ? ' This is the usual result at the actual payouts: the take is larger than the model\'s disagreements with the crowd.' : ''}</p>`;
+    else if (RACE.set.length === 1) msg = `<p>One horse is worth backing. Its Kelly stake equals the single-bet formula (c·O − 1)/(O − 1).</p>`;
+    else msg = `<p><b>${RACE.set.length} horses</b> share the bankroll. Each extra horse lowers R, because when one bet loses another may win: the bets hedge each other. ${hedge ? `${hedge} of them ${hedge > 1 ? 'have' : 'has'} a negative edge on its own and is still in the optimal set, since c·O exceeds R.` : 'The combined bet grows the bankroll faster than the best single bet.'}</p>`;
+    if (!clean[r]) msg += '<p class="err">Runners are missing from this race in the data (Σ 1/O below 1.15), so its payouts look too generous. The backtest skips races like this.</p>';
+    $('raceCall').innerHTML = msg;
+    dirty(pRace);
+  }
+  function pickMulti() { // a race where Kelly backs several horses at the current take
+    const cands = [];
+    for (let r = 0; r < R; r++) {
+      if (!clean[r]) continue; const a = rS[r], b = rS[r + 1], c = [], o = [];
+      for (let i = a; i < b; i++) { c.push(F.full.c[i]); o.push(takeOdds(r, i, S.take5)); }
+      const k = kellyRace(c, o); if (k.set.length >= 2 && k.set.length <= 5) cands.push(r);
+    }
+    return cands;
+  }
+
+  // ---------- section 6 ----------
+  // Precomputed backtest of the residual-from-market model (conditional logit, all 23 Part II variables (20 in the 1985-93 fit), L2 penalty chosen on a validation block). Days are counted from 1 Jan 1997, like rDay.
+  const BR = {"nVars":23,"periods":[{"key":"benter_era","label":"Benter's era, 1996\u20132003","train":[1985,1993],"valid":[1994,1995],"test":[1996,2003],"races":{"train":4291,"valid":1025,"test":3674},"lam":0,"nv":20,"dropped":["body_wt_chg","abs_body_wt_chg","first_time_gear"],"a":0.921,"aMkt":0.99,"r2":0.1542,"r2m":0.151,"gain":0.00816,"gainSe":0.00223,"th":{"0.0":{"n":3292,"hit":0.0753,"roi":-0.0388,"se":0.0973,"kw":1.1149,"dd":0.2672,"pay":34.6,"wins":248},"0.05":{"n":1844,"hit":0.0597,"roi":0.0083,"se":0.15,"kw":1.0738,"dd":0.2463,"pay":41.4,"wins":110},"0.1":{"n":1059,"hit":0.0453,"roi":-0.006,"se":0.2124,"kw":1.0196,"dd":0.275,"pay":49.1,"wins":48}},"weak":{"lam":0.001,"r2":0.1542,"th":{"0.0":{"n":3269,"hit":0.0753,"roi":-0.0367,"se":0.0979,"kw":1.1134,"dd":0.2643,"pay":34.7,"wins":246},"0.05":{"n":1835,"hit":0.0594,"roi":0.0086,"se":0.1506,"kw":1.0686,"dd":0.2539,"pay":41.5,"wins":109},"0.1":{"n":1054,"hit":0.0455,"roi":-0.0013,"se":0.2134,"kw":1.0317,"dd":0.2728,"pay":49.1,"wins":48}}},"fav":{"n":3674,"roi":-0.1864,"se":0.024,"profit":-684.9,"series":[[-115,-1.0],[-112,-4.5],[-109,-9.1],[-105,-11.7],[-102,-13.4],[-95,-13.1],[-91,-17.0],[-87,-23.9],[-84,-30.6],[-81,-36.5],[-77,-41.0],[-74,-47.3],[-66,-49.9],[-63,-49.6],[-60,-51.6],[-53,-46.8],[-49,-46.8],[-46,-46.8],[-38,-54.5],[-35,-48.2],[-32,-42.9],[-24,-46.7],[-21,-45.2],[-18,-50.1],[-14,-54.3],[-3,-50.0],[0,-48.3],[7,-49.4],[11,-54.3],[14,-56.0],[17,-49.5],[21,-48.0],[24,-42.6],[39,-47.4],[42,-50.0],[45,-48.6],[49,-55.4],[53,-56.7],[56,-52.3],[59,-57.8],[66,-59.3],[70,-68.3],[74,-70.2],[80,-68.5],[84,-71.7],[87,-69.9],[89,-66.6],[98,-68.7],[102,-73.5],[105,-73.5],[108,-77.6],[112,-79.9],[119,-80.6],[122,-89.6],[126,-96.8],[129,-94.8],[133,-96.1],[137,-99.7],[143,-105.9],[147,-102.8],[150,-104.2],[154,-112.3],[157,-117.4],[165,-122.2],[248,-119.4],[255,-125.6],[259,-133.2],[262,-142.2],[266,-144.0],[269,-150.0],[274,-153.9],[277,-159.7],[280,-156.1],[283,-159.6],[290,-162.2],[294,-151.2],[298,-148.7],[304,-154.2],[307,-156.8],[311,-151.6],[315,-151.8],[318,-154.8],[326,-152.4],[329,-157.9],[333,-158.5],[336,-158.1],[339,-159.7],[347,-157.9],[350,-157.5],[353,-158.2],[365,-160.9],[368,-168.3],[371,-174.5],[374,-181.4],[382,-186.5],[385,-178.8],[394,-178.0],[396,-185.2],[399,-187.1],[402,-194.0],[409,-199.6],[413,-205.2],[416,-205.5],[420,-212.4],[424,-210.5],[427,-204.2],[430,-211.8],[438,-217.1],[441,-210.0],[444,-214.4],[451,-209.1],[455,-210.5],[458,-217.0],[465,-208.2],[469,-208.4],[473,-201.7],[476,-206.0],[479,-203.7],[487,-204.2],[487,-207.6],[493,-210.6],[497,-213.3],[500,-216.7],[504,-216.3],[507,-219.7],[514,-225.9],[518,-224.4],[521,-230.6],[525,-232.5],[613,-234.9],[616,-239.0],[619,-239.0],[623,-248.0],[626,-244.0],[630,-240.2],[638,-243.6],[641,-238.0],[644,-243.4],[647,-252.4],[651,-262.4],[654,-260.4],[658,-254.1],[661,-256.3],[668,-257.3],[676,-257.9],[679,-266.9],[682,-272.0],[686,-279.2],[689,-273.8],[697,-275.2],[700,-272.9],[703,-272.3],[707,-271.8],[711,-280.8],[717,-278.1],[730,-287.1],[730,-288.7],[738,-290.0],[742,-287.2],[746,-285.5],[749,-291.3],[752,-297.9],[756,-302.0],[759,-309.1],[763,-319.1],[766,-328.1],[778,-330.2],[781,-335.6],[784,-340.8],[787,-340.6],[791,-340.9],[795,-346.7],[798,-351.5],[805,-344.0],[809,-351.2],[812,-350.1],[815,-349.8],[819,-351.0],[822,-361.0],[829,-370.0],[833,-375.7],[837,-371.6],[840,-354.1],[843,-358.2],[847,-356.8],[857,-365.8],[861,-372.5],[864,-372.0],[868,-373.3],[872,-377.6],[875,-383.0],[878,-383.6],[882,-382.7],[889,-384.1],[893,-393.1],[977,-390.6],[980,-387.5],[983,-393.6],[987,-403.6],[990,-393.6],[994,-399.2],[1003,-397.7],[1008,-396.0],[1011,-392.0],[1015,-388.2],[1018,-397.2],[1022,-401.3],[1025,-397.3],[1032,-396.4],[1039,-401.8],[1043,-403.4],[1046,-402.7],[1050,-398.3],[1054,-396.8],[1057,-403.0],[1060,-402.7],[1064,-408.5],[1067,-410.2],[1075,-408.4],[1081,-412.6],[1089,-411.1],[1089,-416.1],[1096,-411.6],[1099,-414.2],[1102,-420.7],[1106,-423.6],[1109,-423.1],[1113,-422.1],[1117,-425.6],[1120,-434.6],[1123,-439.9],[1127,-440.8],[1132,-440.4],[1137,-443.8],[1145,-449.4],[1148,-449.2],[1151,-455.8],[1155,-456.9],[1159,-455.7],[1162,-464.7],[1165,-464.8],[1169,-468.1],[1172,-477.1],[1180,-471.0],[1183,-477.1],[1186,-475.0],[1190,-468.1],[1193,-473.9],[1201,-477.6],[1207,-486.6],[1207,-489.5],[1214,-494.4],[1218,-491.3],[1222,-489.6],[1225,-490.1],[1228,-488.0],[1232,-487.9],[1236,-480.0],[1242,-485.4],[1250,-488.7],[1250,-487.0],[1256,-484.1],[1260,-488.8],[1263,-497.8],[1267,-501.6],[1271,-493.8],[1341,-493.3],[1347,-500.2],[1351,-507.0],[1355,-504.9],[1355,-507.4],[1361,-504.3],[1365,-495.2],[1369,-493.8],[1372,-495.7],[1375,-502.2],[1382,-504.3],[1386,-500.8],[1390,-501.6],[1396,-510.6],[1400,-508.6],[1403,-504.7],[1406,-502.0],[1411,-508.0],[1414,-513.2],[1417,-516.2],[1425,-516.1],[1428,-513.5],[1431,-512.3],[1435,-518.6],[1438,-525.4],[1442,-529.3],[1446,-527.3],[1452,-529.6],[1455,-533.7],[1461,-538.7],[1463,-542.6],[1466,-543.5],[1470,-547.5],[1474,-548.7],[1480,-548.3],[1480,-547.3],[1486,-544.6],[1495,-547.2],[1498,-548.9],[1501,-544.2],[1505,-551.7],[1509,-559.0],[1512,-559.7],[1515,-565.1],[1519,-568.4],[1522,-574.3],[1529,-581.7],[1529,-582.8],[1536,-585.8],[1544,-587.5],[1547,-587.5],[1550,-592.5],[1554,-597.5],[1557,-589.7],[1564,-598.7],[1564,-600.9],[1572,-603.8],[1575,-599.6],[1578,-601.6],[1582,-601.6],[1586,-606.4],[1589,-608.2],[1592,-611.4],[1600,-611.0],[1603,-608.6],[1606,-611.9],[1610,-612.7],[1614,-613.2],[1620,-615.4],[1624,-606.8],[1628,-604.3],[1705,-598.2],[1708,-604.4],[1711,-605.4],[1715,-608.5],[1718,-617.5],[1722,-622.5],[1725,-629.4],[1734,-622.3],[1740,-622.7],[1743,-618.9],[1746,-614.5],[1750,-617.3],[1754,-619.8],[1760,-618.2],[1764,-627.2],[1770,-633.7],[1774,-626.9],[1778,-627.7],[1782,-632.2],[1789,-628.4],[1792,-627.8],[1795,-626.2],[1802,-633.1],[1806,-629.7],[1817,-633.7],[1820,-636.0],[1826,-639.3],[1830,-636.3],[1837,-641.8],[1845,-648.3],[1848,-650.7],[1855,-658.1],[1858,-653.5],[1873,-655.2],[1880,-655.6],[1886,-652.9],[1897,-651.3],[1908,-646.4],[1914,-650.7],[1928,-648.6],[1942,-644.0],[1953,-645.6],[1970,-649.4],[1988,-658.4],[2075,-655.1],[2107,-656.6],[2153,-659.3],[2237,-660.1],[2286,-662.0],[2328,-660.3],[2450,-658.9],[2509,-667.9],[2538,-670.1],[2562,-672.4],[2587,-675.9],[2608,-680.1],[2636,-685.0],[2663,-683.4],[2677,-684.4],[2692,-684.2],[2706,-679.8],[2713,-680.8],[2727,-684.9]]},"flat":[[-115,-3.0],[-112,48.0],[-109,67.5],[-105,67.0],[-102,62.0],[-95,62.0],[-91,50.0],[-87,53.8],[-84,61.6],[-81,53.6],[-77,49.6],[-74,57.6],[-66,39.6],[-63,46.6],[-60,48.6],[-53,41.6],[-49,38.6],[-46,38.0],[-38,30.0],[-35,27.7],[-32,25.9],[-24,32.9],[-21,28.9],[-18,23.0],[-14,23.0],[-3,14.0],[0,13.0],[7,2.0],[11,6.0],[14,83.0],[17,70.0],[21,66.3],[24,50.3],[39,44.3],[42,55.7],[45,49.7],[49,41.7],[53,32.7],[56,30.7],[59,23.7],[66,18.9],[70,11.9],[74,4.9],[80,4.1],[84,-0.7],[87,7.3],[89,14.3],[98,13.0],[102,3.0],[105,-6.0],[108,-12.0],[112,-19.0],[119,-28.0],[122,20.0],[126,13.0],[129,5.0],[133,1.0],[137,-7.0],[143,-16.0],[147,-22.0],[150,-25.0],[154,-14.0],[157,-19.0],[165,-12.0],[248,-6.2],[255,-18.2],[259,-19.6],[262,-21.6],[266,-25.6],[269,-27.2],[274,57.8],[277,53.8],[280,52.1],[283,59.1],[290,52.1],[294,46.6],[298,40.2],[304,58.3],[307,53.2],[311,49.4],[315,56.2],[318,51.2],[326,41.2],[329,45.2],[333,42.2],[336,33.2],[339,23.2],[347,13.2],[350,5.2],[353,10.7],[365,3.7],[368,14.3],[371,5.3],[374,3.3],[382,33.8],[385,17.8],[394,17.4],[396,9.4],[399,7.4],[402,-3.6],[409,-8.6],[413,-16.6],[416,-27.6],[420,-35.6],[424,-42.6],[427,-48.6],[430,-52.6],[438,-55.7],[441,-58.8],[444,-50.8],[451,43.2],[455,38.2],[458,28.2],[465,16.2],[469,7.2],[473,-1.8],[476,-9.8],[479,-7.8],[487,-14.8],[487,15.2],[493,6.2],[497,-2.8],[500,-7.8],[504,-0.8],[507,-0.1],[514,5.5],[518,-5.5],[521,-6.7],[525,-8.7],[613,-13.7],[616,-18.7],[619,-29.7],[623,-39.7],[626,-46.7],[630,-36.2],[638,-31.2],[641,-35.9],[644,-42.9],[647,-32.9],[651,-35.6],[654,-43.6],[658,-45.6],[661,-48.9],[668,-40.9],[676,-31.5],[679,-39.5],[682,-47.5],[686,-48.4],[689,-52.4],[697,-60.8],[700,-64.8],[703,-69.1],[707,-73.1],[711,-42.6],[717,-51.0],[730,-59.0],[730,-66.0],[738,-48.0],[742,-50.0],[746,-45.0],[749,-42.1],[752,-47.1],[756,-56.1],[759,-54.1],[763,-46.4],[766,-52.4],[778,-58.4],[781,-62.5],[784,-67.5],[787,-69.5],[791,-79.5],[795,-78.3],[798,-61.3],[805,-63.3],[809,-59.8],[812,-66.8],[815,-67.9],[819,-71.9],[822,-76.9],[829,-85.9],[833,-90.9],[837,-88.9],[840,-100.9],[843,-97.9],[847,-101.6],[857,-102.6],[861,-113.6],[864,-124.6],[868,-132.6],[872,-127.6],[875,-130.6],[878,-139.6],[882,-144.8],[889,-150.8],[893,-158.8],[977,-100.8],[980,-100.6],[983,-103.0],[987,-107.5],[990,-113.5],[994,-117.5],[1003,-95.5],[1008,-106.5],[1011,-61.5],[1015,36.6],[1018,32.6],[1022,68.6],[1025,61.6],[1032,55.6],[1039,49.6],[1043,43.6],[1046,36.6],[1050,28.6],[1054,19.6],[1057,10.6],[1060,8.6],[1064,-0.4],[1067,3.6],[1075,-6.4],[1081,5.6],[1089,4.3],[1089,23.3],[1096,4.3],[1099,3.3],[1102,-4.7],[1106,13.3],[1109,8.3],[1113,3.6],[1117,-3.4],[1120,37.8],[1123,31.8],[1127,22.8],[1132,17.8],[1137,13.0],[1145,38.0],[1148,49.0],[1151,36.0],[1155,25.0],[1159,30.0],[1162,20.0],[1165,12.0],[1169,5.0],[1172,-2.0],[1180,-11.0],[1183,-4.9],[1186,-10.9],[1190,-7.5],[1193,-4.7],[1201,27.3],[1207,18.3],[1207,12.3],[1214,11.6],[1218,8.6],[1222,0.6],[1225,89.6],[1228,81.6],[1232,76.5],[1236,61.5],[1242,43.5],[1250,42.1],[1250,38.1],[1256,20.1],[1260,19.7],[1263,17.0],[1267,21.6],[1271,16.6],[1341,46.4],[1347,73.5],[1351,63.5],[1355,62.2],[1355,51.2],[1361,55.6],[1365,51.0],[1369,45.0],[1372,51.0],[1375,59.2],[1382,51.2],[1386,43.2],[1390,33.2],[1396,39.2],[1400,40.5],[1403,31.5],[1406,27.5],[1411,32.5],[1414,26.5],[1417,52.5],[1425,51.3],[1428,51.2],[1431,44.2],[1435,32.2],[1438,26.4],[1442,18.4],[1446,0.4],[1452,-3.7],[1455,-7.1],[1461,-8.1],[1463,-16.1],[1466,-7.2],[1470,-12.2],[1474,-22.2],[1480,-28.2],[1480,-34.2],[1486,-43.2],[1495,-49.2],[1498,-56.2],[1501,-60.2],[1505,-64.2],[1509,-65.8],[1512,-73.8],[1515,-74.8],[1519,-74.9],[1522,-78.9],[1529,-79.9],[1529,-89.9],[1536,-92.9],[1544,-86.4],[1547,-90.4],[1550,-86.2],[1554,-90.2],[1557,-94.0],[1564,-107.0],[1564,-115.0],[1572,-119.0],[1575,-128.0],[1578,-135.0],[1582,-140.8],[1586,-83.8],[1589,-86.8],[1592,-80.8],[1600,-58.0],[1603,-53.5],[1606,-58.5],[1610,-35.5],[1614,-39.5],[1620,-40.3],[1624,-41.3],[1628,-33.3],[1705,-34.8],[1708,-30.2],[1711,-39.2],[1715,-43.2],[1718,-39.8],[1722,-41.8],[1725,-49.8],[1734,-55.8],[1740,-62.8],[1743,-66.8],[1746,-65.5],[1750,-72.5],[1754,-82.5],[1760,-88.9],[1764,-93.9],[1770,-97.9],[1774,-100.9],[1778,-98.6],[1782,-109.6],[1789,-116.6],[1792,-110.6],[1795,-117.6],[1802,-123.6],[1806,-126.6],[1817,-130.6],[1820,-131.6],[1826,-133.6],[1830,-144.6],[1837,-155.6],[1845,-159.6],[1848,-157.0],[1855,-160.8],[1858,-168.8],[1873,-168.8],[1880,-171.8],[1886,-176.0],[1897,-182.1],[1908,-186.1],[1914,-196.1],[1928,-207.1],[1942,-195.1],[1953,-204.1],[1970,-202.9],[1988,-175.9],[2075,-177.2],[2107,-165.2],[2153,-172.7],[2237,-152.7],[2286,-168.7],[2328,-177.7],[2450,-174.7],[2509,-165.0],[2538,-179.0],[2562,-192.4],[2587,-182.0],[2608,-189.3],[2636,-201.3],[2663,-208.3],[2677,-193.3],[2692,-200.8],[2706,-129.3],[2713,-126.8],[2727,-127.8]],"kel":[[-115,0.998],[-112,1.026],[-109,1.05],[-105,1.051],[-102,1.044],[-95,1.056],[-91,1.047],[-87,1.076],[-84,1.102],[-81,1.08],[-77,1.077],[-74,1.082],[-66,1.061],[-63,1.061],[-60,1.08],[-53,1.073],[-49,1.068],[-46,1.061],[-38,1.05],[-35,1.056],[-32,1.059],[-24,1.064],[-21,1.059],[-18,1.049],[-14,1.051],[-3,1.044],[0,1.045],[7,1.036],[11,1.057],[14,1.129],[17,1.113],[21,1.104],[24,1.083],[39,1.079],[42,1.078],[45,1.074],[49,1.063],[53,1.051],[56,1.049],[59,1.041],[66,1.03],[70,1.023],[74,1.021],[80,1.023],[84,1.013],[87,1.007],[89,1.032],[98,1.028],[102,1.022],[105,1.014],[108,1.009],[112,1.0],[119,0.992],[122,0.997],[126,0.989],[129,0.978],[133,0.973],[137,0.968],[143,0.962],[147,0.956],[150,0.951],[154,0.957],[157,0.95],[165,0.961],[248,0.964],[255,0.958],[259,0.959],[262,0.956],[266,0.954],[269,0.976],[274,0.989],[277,0.986],[280,0.977],[283,0.984],[290,0.978],[294,0.978],[298,0.982],[304,1.086],[307,1.082],[311,1.082],[315,1.1],[318,1.097],[326,1.075],[329,1.072],[333,1.071],[336,1.058],[339,1.039],[347,1.033],[350,1.026],[353,1.038],[365,1.033],[368,1.058],[371,1.045],[374,1.038],[382,1.028],[385,1.007],[394,1.02],[396,1.008],[399,1.007],[402,0.99],[409,0.985],[413,0.976],[416,0.96],[420,0.953],[424,0.946],[427,0.94],[430,0.931],[438,0.931],[441,0.936],[444,0.961],[451,0.98],[455,0.978],[458,0.967],[465,0.939],[469,0.929],[473,0.924],[476,0.917],[479,0.915],[487,0.912],[487,0.897],[493,0.884],[497,0.872],[500,0.869],[504,0.861],[507,0.875],[514,0.898],[518,0.886],[521,0.895],[525,0.9],[613,0.897],[616,0.898],[619,0.883],[623,0.87],[626,0.856],[630,0.888],[638,0.921],[641,0.928],[644,0.918],[647,0.934],[651,0.933],[654,0.925],[658,0.924],[661,0.922],[668,0.961],[676,0.973],[679,0.969],[682,0.961],[686,0.957],[689,0.953],[697,0.963],[700,0.959],[703,0.963],[707,0.96],[711,0.962],[717,0.959],[730,0.952],[730,0.947],[738,0.953],[742,0.953],[746,0.949],[749,0.961],[752,0.957],[756,0.947],[759,0.944],[763,0.932],[766,0.927],[778,0.922],[781,0.934],[784,0.927],[787,0.926],[791,0.915],[795,0.914],[798,0.923],[805,0.918],[809,0.923],[812,0.922],[815,0.925],[819,0.918],[822,0.897],[829,0.889],[833,0.882],[837,0.9],[840,0.89],[843,0.895],[847,0.892],[857,0.89],[861,0.873],[864,0.869],[868,0.853],[872,0.858],[875,0.858],[878,0.852],[882,0.857],[889,0.85],[893,0.84],[977,0.875],[980,0.891],[983,0.891],[987,0.89],[990,0.892],[994,0.887],[1003,0.886],[1008,0.879],[1011,0.941],[1015,1.021],[1018,1.016],[1022,1.008],[1025,1.0],[1032,0.985],[1039,0.973],[1043,0.963],[1046,0.953],[1050,0.942],[1054,0.926],[1057,0.914],[1060,0.913],[1064,0.901],[1067,0.939],[1075,0.931],[1081,0.934],[1089,0.928],[1089,0.925],[1096,0.907],[1099,0.918],[1102,0.906],[1106,0.929],[1109,0.925],[1113,0.916],[1117,0.906],[1120,0.938],[1123,0.934],[1127,0.904],[1132,0.902],[1137,0.912],[1145,0.955],[1148,0.965],[1151,0.952],[1155,0.946],[1159,0.971],[1162,0.963],[1165,0.956],[1169,0.951],[1172,0.945],[1180,0.933],[1183,0.952],[1186,0.947],[1190,0.962],[1193,0.97],[1201,0.987],[1207,0.978],[1207,0.971],[1214,0.978],[1218,0.975],[1222,0.972],[1225,0.964],[1228,0.96],[1232,0.957],[1236,0.947],[1242,0.93],[1250,0.919],[1250,0.912],[1256,0.892],[1260,0.9],[1263,0.929],[1267,0.929],[1271,0.924],[1341,0.944],[1347,0.966],[1351,0.956],[1355,0.984],[1355,0.956],[1361,0.953],[1365,0.948],[1369,0.942],[1372,0.932],[1375,0.962],[1382,0.956],[1386,0.952],[1390,0.942],[1396,0.958],[1400,1.008],[1403,0.994],[1406,0.993],[1411,0.997],[1414,0.99],[1417,1.118],[1425,1.131],[1428,1.139],[1431,1.126],[1435,1.112],[1438,1.12],[1442,1.109],[1446,1.091],[1452,1.088],[1455,1.097],[1461,1.13],[1463,1.113],[1466,1.122],[1470,1.116],[1474,1.099],[1480,1.09],[1480,1.087],[1486,1.078],[1495,1.073],[1498,1.066],[1501,1.062],[1505,1.06],[1509,1.06],[1512,1.055],[1515,1.054],[1519,1.056],[1522,1.043],[1529,1.041],[1529,1.033],[1536,1.03],[1544,1.044],[1547,1.041],[1550,1.043],[1554,1.039],[1557,1.037],[1564,1.032],[1564,1.025],[1572,1.023],[1575,1.019],[1578,1.014],[1582,1.012],[1586,1.051],[1589,1.048],[1592,1.053],[1600,1.097],[1603,1.087],[1606,1.084],[1610,1.182],[1614,1.179],[1620,1.179],[1624,1.186],[1628,1.231],[1705,1.244],[1708,1.243],[1711,1.229],[1715,1.221],[1718,1.277],[1722,1.272],[1725,1.266],[1734,1.251],[1740,1.247],[1743,1.244],[1746,1.256],[1750,1.24],[1754,1.218],[1760,1.239],[1764,1.224],[1770,1.211],[1774,1.209],[1778,1.213],[1782,1.186],[1789,1.176],[1792,1.193],[1795,1.181],[1802,1.171],[1806,1.17],[1817,1.162],[1820,1.16],[1826,1.15],[1830,1.124],[1837,1.112],[1845,1.097],[1848,1.104],[1855,1.096],[1858,1.09],[1873,1.101],[1880,1.1],[1886,1.073],[1897,1.073],[1908,1.071],[1914,1.055],[1928,1.041],[1942,1.071],[1953,1.059],[1970,1.067],[1988,1.094],[2075,1.169],[2107,1.171],[2153,1.169],[2237,1.199],[2286,1.172],[2328,1.162],[2450,1.143],[2509,1.191],[2538,1.184],[2562,1.166],[2587,1.147],[2608,1.15],[2636,1.135],[2663,1.109],[2677,1.096],[2692,1.086],[2706,1.086],[2713,1.102],[2727,1.115]]},{"key":"modern","label":"Modern, 2013\u20132017","train":[1999,2010],"valid":[2011,2012],"test":[2013,2017],"races":{"train":5997,"valid":1522,"test":3860},"lam":3,"nv":23,"dropped":[],"a":1.042,"aMkt":1.047,"r2":0.1974,"r2m":0.1973,"gain":0.00018,"gainSe":0.00022,"th":{"0.0":{"n":0,"hit":null,"roi":null,"se":null,"kw":1.0,"dd":0.0,"pay":null,"wins":null},"0.05":{"n":0,"hit":null,"roi":null,"se":null,"kw":1.0,"dd":0.0,"pay":null,"wins":null},"0.1":{"n":0,"hit":null,"roi":null,"se":null,"kw":1.0,"dd":0.0,"pay":null,"wins":null}},"weak":{"lam":0.001,"r2":0.1964,"th":{"0.0":{"n":535,"hit":0.1084,"roi":-0.2542,"se":0.1225,"kw":0.8343,"dd":0.1778,"pay":20.3,"wins":58},"0.05":{"n":146,"hit":0.0822,"roi":-0.3493,"se":0.2048,"kw":0.8712,"dd":0.1511,"pay":22.6,"wins":12},"0.1":{"n":27,"hit":0.1111,"roi":-0.3333,"se":0.385,"kw":0.9698,"dd":0.0403,"pay":17.3,"wins":3}}},"fav":{"n":3860,"roi":-0.1473,"se":0.0218,"profit":-568.7,"series":[[6094,-1.0],[6097,3.8],[6101,0.8],[6103,7.6],[6111,6.1],[6117,-0.9],[6122,-3.4],[6125,-10.3],[6128,-13.9],[6132,-18.5],[6136,-25.8],[6139,-20.5],[6143,-18.7],[6150,-20.4],[6150,-20.6],[6156,-25.6],[6160,-19.5],[6164,-23.4],[6167,-25.1],[6171,-20.5],[6174,-23.9],[6178,-31.7],[6181,-28.3],[6185,-25.5],[6188,-31.6],[6192,-29.2],[6195,-35.7],[6198,-39.2],[6206,-35.7],[6206,-41.1],[6209,-39.2],[6213,-42.6],[6216,-40.3],[6219,-39.9],[6227,-40.8],[6230,-45.3],[6234,-51.7],[6241,-42.9],[6244,-38.7],[6247,-39.8],[6251,-37.9],[6255,-45.2],[6258,-36.9],[6262,-39.0],[6265,-38.7],[6268,-42.1],[6272,-44.8],[6276,-51.0],[6279,-48.4],[6283,-38.4],[6286,-35.5],[6290,-40.9],[6293,-41.7],[6297,-43.2],[6304,-47.2],[6307,-48.5],[6311,-50.5],[6314,-52.1],[6319,-52.8],[6325,-53.6],[6328,-58.0],[6332,-60.3],[6335,-65.1],[6338,-74.1],[6342,-71.1],[6345,-72.6],[6349,-78.3],[6353,-79.1],[6360,-80.5],[6360,-85.6],[6367,-78.7],[6370,-77.3],[6374,-76.9],[6377,-84.8],[6381,-80.8],[6384,-83.2],[6387,-91.2],[6390,-84.8],[6395,-89.2],[6465,-93.9],[6468,-101.4],[6472,-105.1],[6475,-108.2],[6478,-115.2],[6482,-111.1],[6486,-109.3],[6489,-109.5],[6493,-106.1],[6496,-100.5],[6500,-98.2],[6503,-100.1],[6507,-104.4],[6514,-100.8],[6514,-109.8],[6521,-105.0],[6527,-109.8],[6531,-113.2],[6535,-120.0],[6538,-119.1],[6542,-111.9],[6545,-113.3],[6549,-120.7],[6552,-118.2],[6556,-118.1],[6559,-122.8],[6562,-119.0],[6570,-120.9],[6574,-125.1],[6577,-120.0],[6580,-126.2],[6583,-122.4],[6587,-123.8],[6591,-128.2],[6594,-122.1],[6598,-126.8],[6601,-128.0],[6605,-126.7],[6611,-131.9],[6615,-134.0],[6619,-128.3],[6625,-131.5],[6629,-135.6],[6633,-140.1],[6636,-137.7],[6640,-140.4],[6643,-135.8],[6647,-140.8],[6650,-137.6],[6653,-138.5],[6657,-143.5],[6661,-147.6],[6664,-145.1],[6670,-147.8],[6675,-148.9],[6678,-156.6],[6682,-159.9],[6685,-160.0],[6689,-155.8],[6696,-156.3],[6696,-161.3],[6702,-166.2],[6706,-169.2],[6709,-178.2],[6713,-176.4],[6717,-178.4],[6720,-182.7],[6724,-181.0],[6727,-171.3],[6731,-171.8],[6734,-179.9],[6738,-180.9],[6741,-185.9],[6745,-189.2],[6748,-189.7],[6751,-190.1],[6755,-192.4],[6759,-192.9],[6762,-192.6],[6766,-195.8],[6822,-191.0],[6825,-190.1],[6829,-198.0],[6832,-200.2],[6835,-203.5],[6844,-202.1],[6847,-209.6],[6847,-210.1],[6850,-207.8],[6856,-204.1],[6860,-206.8],[6864,-209.5],[6868,-202.4],[6871,-200.6],[6878,-198.4],[6885,-202.8],[6888,-202.9],[6891,-209.7],[6895,-209.7],[6898,-205.9],[6902,-212.9],[6906,-218.5],[6909,-219.3],[6913,-216.0],[6916,-213.7],[6920,-216.1],[6923,-213.3],[6926,-205.0],[6934,-209.2],[6934,-209.5],[6939,-213.4],[6944,-219.3],[6947,-217.8],[6955,-220.8],[6958,-213.9],[6962,-213.2],[6969,-217.6],[6972,-220.3],[6975,-217.8],[6979,-214.1],[6983,-218.4],[6983,-218.1],[6990,-217.6],[6993,-220.8],[6997,-223.9],[7000,-230.5],[7004,-223.6],[7007,-226.2],[7011,-236.2],[7014,-238.7],[7018,-245.2],[7021,-242.5],[7026,-242.1],[7029,-228.2],[7032,-231.7],[7039,-230.3],[7039,-236.2],[7042,-243.1],[7045,-242.5],[7053,-245.8],[7056,-255.8],[7060,-253.9],[7063,-252.9],[7066,-260.4],[7070,-262.1],[7073,-259.4],[7077,-257.2],[7081,-257.8],[7088,-261.5],[7091,-260.4],[7095,-266.7],[7099,-267.8],[7102,-271.1],[7105,-269.7],[7109,-262.2],[7112,-269.6],[7116,-270.3],[7121,-278.3],[7126,-272.2],[7130,-271.7],[7185,-267.5],[7189,-263.3],[7193,-262.2],[7200,-264.1],[7203,-266.8],[7207,-270.9],[7213,-276.7],[7213,-279.8],[7220,-276.6],[7224,-278.8],[7228,-280.5],[7231,-280.3],[7235,-287.3],[7238,-286.3],[7242,-289.3],[7245,-292.4],[7249,-293.1],[7252,-297.4],[7255,-293.9],[7259,-299.4],[7263,-303.9],[7270,-312.0],[7270,-312.4],[7277,-312.5],[7280,-307.9],[7284,-310.0],[7287,-316.7],[7290,-314.3],[7295,-315.7],[7300,-322.9],[7305,-321.9],[7308,-324.0],[7312,-326.1],[7315,-330.7],[7318,-324.3],[7322,-326.2],[7326,-330.8],[7329,-326.0],[7334,-327.0],[7337,-324.7],[7340,-326.3],[7343,-329.6],[7346,-325.2],[7354,-326.3],[7357,-326.7],[7361,-332.7],[7364,-334.8],[7368,-334.2],[7371,-334.5],[7375,-339.0],[7378,-336.5],[7382,-344.7],[7385,-343.9],[7389,-344.7],[7396,-351.9],[7396,-347.7],[7403,-350.3],[7406,-350.7],[7411,-351.0],[7414,-355.7],[7417,-364.4],[7420,-359.9],[7424,-363.0],[7427,-373.0],[7434,-379.1],[7437,-378.4],[7441,-378.4],[7445,-380.1],[7448,-386.3],[7452,-385.2],[7455,-387.0],[7459,-390.6],[7462,-396.0],[7466,-396.8],[7469,-402.6],[7473,-396.6],[7480,-404.2],[7483,-411.8],[7486,-408.2],[7494,-414.5],[7497,-419.0],[7501,-422.3],[7550,-432.3],[7553,-436.6],[7557,-429.5],[7560,-432.1],[7563,-428.8],[7567,-428.9],[7571,-431.6],[7574,-434.8],[7578,-434.8],[7585,-431.3],[7585,-425.1],[7591,-427.1],[7595,-430.6],[7599,-427.4],[7602,-426.7],[7606,-428.8],[7609,-427.4],[7613,-429.1],[7616,-436.1],[7619,-439.2],[7623,-444.4],[7627,-449.1],[7630,-458.1],[7634,-460.5],[7641,-470.5],[7644,-468.7],[7648,-469.4],[7651,-471.1],[7655,-471.7],[7658,-472.9],[7661,-476.8],[7665,-482.8],[7670,-489.4],[7676,-488.4],[7679,-484.9],[7682,-494.9],[7686,-497.4],[7690,-501.6],[7693,-500.3],[7697,-507.9],[7700,-511.9],[7704,-518.6],[7710,-522.2],[7714,-527.2],[7718,-527.6],[7721,-532.9],[7725,-535.8],[7728,-539.8],[7731,-544.5],[7735,-544.3],[7739,-544.2],[7742,-548.2],[7746,-551.0],[7749,-555.7],[7753,-550.2],[7756,-555.5],[7761,-554.4],[7767,-560.3],[7774,-564.6],[7774,-564.6],[7780,-567.1],[7784,-567.3],[7788,-557.3],[7791,-556.9],[7795,-558.8],[7798,-564.0],[7801,-568.4],[7805,-571.8],[7809,-568.0],[7812,-576.5],[7816,-570.5],[7819,-576.4],[7823,-562.0],[7826,-560.3],[7830,-563.9],[7833,-564.4],[7836,-563.5],[7844,-566.3],[7847,-568.7]]},"flat":[[6094,0.0],[6097,0.0],[6101,0.0],[6103,0.0],[6111,0.0],[6117,0.0],[6122,0.0],[6125,0.0],[6128,0.0],[6132,0.0],[6136,0.0],[6139,0.0],[6143,0.0],[6150,0.0],[6150,0.0],[6156,0.0],[6160,0.0],[6164,0.0],[6167,0.0],[6171,0.0],[6174,0.0],[6178,0.0],[6181,0.0],[6185,0.0],[6188,0.0],[6192,0.0],[6195,0.0],[6198,0.0],[6206,0.0],[6206,0.0],[6209,0.0],[6213,0.0],[6216,0.0],[6219,0.0],[6227,0.0],[6230,0.0],[6234,0.0],[6241,0.0],[6244,0.0],[6247,0.0],[6251,0.0],[6255,0.0],[6258,0.0],[6262,0.0],[6265,0.0],[6268,0.0],[6272,0.0],[6276,0.0],[6279,0.0],[6283,0.0],[6286,0.0],[6290,0.0],[6293,0.0],[6297,0.0],[6304,0.0],[6307,0.0],[6311,0.0],[6314,0.0],[6319,0.0],[6325,0.0],[6328,0.0],[6332,0.0],[6335,0.0],[6338,0.0],[6342,0.0],[6345,0.0],[6349,0.0],[6353,0.0],[6360,0.0],[6360,0.0],[6367,0.0],[6370,0.0],[6374,0.0],[6377,0.0],[6381,0.0],[6384,0.0],[6387,0.0],[6390,0.0],[6395,0.0],[6465,0.0],[6468,0.0],[6472,0.0],[6475,0.0],[6478,0.0],[6482,0.0],[6486,0.0],[6489,0.0],[6493,0.0],[6496,0.0],[6500,0.0],[6503,0.0],[6507,0.0],[6514,0.0],[6514,0.0],[6521,0.0],[6527,0.0],[6531,0.0],[6535,0.0],[6538,0.0],[6542,0.0],[6545,0.0],[6549,0.0],[6552,0.0],[6556,0.0],[6559,0.0],[6562,0.0],[6570,0.0],[6574,0.0],[6577,0.0],[6580,0.0],[6583,0.0],[6587,0.0],[6591,0.0],[6594,0.0],[6598,0.0],[6601,0.0],[6605,0.0],[6611,0.0],[6615,0.0],[6619,0.0],[6625,0.0],[6629,0.0],[6633,0.0],[6636,0.0],[6640,0.0],[6643,0.0],[6647,0.0],[6650,0.0],[6653,0.0],[6657,0.0],[6661,0.0],[6664,0.0],[6670,0.0],[6675,0.0],[6678,0.0],[6682,0.0],[6685,0.0],[6689,0.0],[6696,0.0],[6696,0.0],[6702,0.0],[6706,0.0],[6709,0.0],[6713,0.0],[6717,0.0],[6720,0.0],[6724,0.0],[6727,0.0],[6731,0.0],[6734,0.0],[6738,0.0],[6741,0.0],[6745,0.0],[6748,0.0],[6751,0.0],[6755,0.0],[6759,0.0],[6762,0.0],[6766,0.0],[6822,0.0],[6825,0.0],[6829,0.0],[6832,0.0],[6835,0.0],[6844,0.0],[6847,0.0],[6847,0.0],[6850,0.0],[6856,0.0],[6860,0.0],[6864,0.0],[6868,0.0],[6871,0.0],[6878,0.0],[6885,0.0],[6888,0.0],[6891,0.0],[6895,0.0],[6898,0.0],[6902,0.0],[6906,0.0],[6909,0.0],[6913,0.0],[6916,0.0],[6920,0.0],[6923,0.0],[6926,0.0],[6934,0.0],[6934,0.0],[6939,0.0],[6944,0.0],[6947,0.0],[6955,0.0],[6958,0.0],[6962,0.0],[6969,0.0],[6972,0.0],[6975,0.0],[6979,0.0],[6983,0.0],[6983,0.0],[6990,0.0],[6993,0.0],[6997,0.0],[7000,0.0],[7004,0.0],[7007,0.0],[7011,0.0],[7014,0.0],[7018,0.0],[7021,0.0],[7026,0.0],[7029,0.0],[7032,0.0],[7039,0.0],[7039,0.0],[7042,0.0],[7045,0.0],[7053,0.0],[7056,0.0],[7060,0.0],[7063,0.0],[7066,0.0],[7070,0.0],[7073,0.0],[7077,0.0],[7081,0.0],[7088,0.0],[7091,0.0],[7095,0.0],[7099,0.0],[7102,0.0],[7105,0.0],[7109,0.0],[7112,0.0],[7116,0.0],[7121,0.0],[7126,0.0],[7130,0.0],[7185,0.0],[7189,0.0],[7193,0.0],[7200,0.0],[7203,0.0],[7207,0.0],[7213,0.0],[7213,0.0],[7220,0.0],[7224,0.0],[7228,0.0],[7231,0.0],[7235,0.0],[7238,0.0],[7242,0.0],[7245,0.0],[7249,0.0],[7252,0.0],[7255,0.0],[7259,0.0],[7263,0.0],[7270,0.0],[7270,0.0],[7277,0.0],[7280,0.0],[7284,0.0],[7287,0.0],[7290,0.0],[7295,0.0],[7300,0.0],[7305,0.0],[7308,0.0],[7312,0.0],[7315,0.0],[7318,0.0],[7322,0.0],[7326,0.0],[7329,0.0],[7334,0.0],[7337,0.0],[7340,0.0],[7343,0.0],[7346,0.0],[7354,0.0],[7357,0.0],[7361,0.0],[7364,0.0],[7368,0.0],[7371,0.0],[7375,0.0],[7378,0.0],[7382,0.0],[7385,0.0],[7389,0.0],[7396,0.0],[7396,0.0],[7403,0.0],[7406,0.0],[7411,0.0],[7414,0.0],[7417,0.0],[7420,0.0],[7424,0.0],[7427,0.0],[7434,0.0],[7437,0.0],[7441,0.0],[7445,0.0],[7448,0.0],[7452,0.0],[7455,0.0],[7459,0.0],[7462,0.0],[7466,0.0],[7469,0.0],[7473,0.0],[7480,0.0],[7483,0.0],[7486,0.0],[7494,0.0],[7497,0.0],[7501,0.0],[7550,0.0],[7553,0.0],[7557,0.0],[7560,0.0],[7563,0.0],[7567,0.0],[7571,0.0],[7574,0.0],[7578,0.0],[7585,0.0],[7585,0.0],[7591,0.0],[7595,0.0],[7599,0.0],[7602,0.0],[7606,0.0],[7609,0.0],[7613,0.0],[7616,0.0],[7619,0.0],[7623,0.0],[7627,0.0],[7630,0.0],[7634,0.0],[7641,0.0],[7644,0.0],[7648,0.0],[7651,0.0],[7655,0.0],[7658,0.0],[7661,0.0],[7665,0.0],[7670,0.0],[7676,0.0],[7679,0.0],[7682,0.0],[7686,0.0],[7690,0.0],[7693,0.0],[7697,0.0],[7700,0.0],[7704,0.0],[7710,0.0],[7714,0.0],[7718,0.0],[7721,0.0],[7725,0.0],[7728,0.0],[7731,0.0],[7735,0.0],[7739,0.0],[7742,0.0],[7746,0.0],[7749,0.0],[7753,0.0],[7756,0.0],[7761,0.0],[7767,0.0],[7774,0.0],[7774,0.0],[7780,0.0],[7784,0.0],[7788,0.0],[7791,0.0],[7795,0.0],[7798,0.0],[7801,0.0],[7805,0.0],[7809,0.0],[7812,0.0],[7816,0.0],[7819,0.0],[7823,0.0],[7826,0.0],[7830,0.0],[7833,0.0],[7836,0.0],[7844,0.0],[7847,0.0]],"kel":[[6094,1.0],[6097,1.0],[6101,1.0],[6103,1.0],[6111,1.0],[6117,1.0],[6122,1.0],[6125,1.0],[6128,1.0],[6132,1.0],[6136,1.0],[6139,1.0],[6143,1.0],[6150,1.0],[6150,1.0],[6156,1.0],[6160,1.0],[6164,1.0],[6167,1.0],[6171,1.0],[6174,1.0],[6178,1.0],[6181,1.0],[6185,1.0],[6188,1.0],[6192,1.0],[6195,1.0],[6198,1.0],[6206,1.0],[6206,1.0],[6209,1.0],[6213,1.0],[6216,1.0],[6219,1.0],[6227,1.0],[6230,1.0],[6234,1.0],[6241,1.0],[6244,1.0],[6247,1.0],[6251,1.0],[6255,1.0],[6258,1.0],[6262,1.0],[6265,1.0],[6268,1.0],[6272,1.0],[6276,1.0],[6279,1.0],[6283,1.0],[6286,1.0],[6290,1.0],[6293,1.0],[6297,1.0],[6304,1.0],[6307,1.0],[6311,1.0],[6314,1.0],[6319,1.0],[6325,1.0],[6328,1.0],[6332,1.0],[6335,1.0],[6338,1.0],[6342,1.0],[6345,1.0],[6349,1.0],[6353,1.0],[6360,1.0],[6360,1.0],[6367,1.0],[6370,1.0],[6374,1.0],[6377,1.0],[6381,1.0],[6384,1.0],[6387,1.0],[6390,1.0],[6395,1.0],[6465,1.0],[6468,1.0],[6472,1.0],[6475,1.0],[6478,1.0],[6482,1.0],[6486,1.0],[6489,1.0],[6493,1.0],[6496,1.0],[6500,1.0],[6503,1.0],[6507,1.0],[6514,1.0],[6514,1.0],[6521,1.0],[6527,1.0],[6531,1.0],[6535,1.0],[6538,1.0],[6542,1.0],[6545,1.0],[6549,1.0],[6552,1.0],[6556,1.0],[6559,1.0],[6562,1.0],[6570,1.0],[6574,1.0],[6577,1.0],[6580,1.0],[6583,1.0],[6587,1.0],[6591,1.0],[6594,1.0],[6598,1.0],[6601,1.0],[6605,1.0],[6611,1.0],[6615,1.0],[6619,1.0],[6625,1.0],[6629,1.0],[6633,1.0],[6636,1.0],[6640,1.0],[6643,1.0],[6647,1.0],[6650,1.0],[6653,1.0],[6657,1.0],[6661,1.0],[6664,1.0],[6670,1.0],[6675,1.0],[6678,1.0],[6682,1.0],[6685,1.0],[6689,1.0],[6696,1.0],[6696,1.0],[6702,1.0],[6706,1.0],[6709,1.0],[6713,1.0],[6717,1.0],[6720,1.0],[6724,1.0],[6727,1.0],[6731,1.0],[6734,1.0],[6738,1.0],[6741,1.0],[6745,1.0],[6748,1.0],[6751,1.0],[6755,1.0],[6759,1.0],[6762,1.0],[6766,1.0],[6822,1.0],[6825,1.0],[6829,1.0],[6832,1.0],[6835,1.0],[6844,1.0],[6847,1.0],[6847,1.0],[6850,1.0],[6856,1.0],[6860,1.0],[6864,1.0],[6868,1.0],[6871,1.0],[6878,1.0],[6885,1.0],[6888,1.0],[6891,1.0],[6895,1.0],[6898,1.0],[6902,1.0],[6906,1.0],[6909,1.0],[6913,1.0],[6916,1.0],[6920,1.0],[6923,1.0],[6926,1.0],[6934,1.0],[6934,1.0],[6939,1.0],[6944,1.0],[6947,1.0],[6955,1.0],[6958,1.0],[6962,1.0],[6969,1.0],[6972,1.0],[6975,1.0],[6979,1.0],[6983,1.0],[6983,1.0],[6990,1.0],[6993,1.0],[6997,1.0],[7000,1.0],[7004,1.0],[7007,1.0],[7011,1.0],[7014,1.0],[7018,1.0],[7021,1.0],[7026,1.0],[7029,1.0],[7032,1.0],[7039,1.0],[7039,1.0],[7042,1.0],[7045,1.0],[7053,1.0],[7056,1.0],[7060,1.0],[7063,1.0],[7066,1.0],[7070,1.0],[7073,1.0],[7077,1.0],[7081,1.0],[7088,1.0],[7091,1.0],[7095,1.0],[7099,1.0],[7102,1.0],[7105,1.0],[7109,1.0],[7112,1.0],[7116,1.0],[7121,1.0],[7126,1.0],[7130,1.0],[7185,1.0],[7189,1.0],[7193,1.0],[7200,1.0],[7203,1.0],[7207,1.0],[7213,1.0],[7213,1.0],[7220,1.0],[7224,1.0],[7228,1.0],[7231,1.0],[7235,1.0],[7238,1.0],[7242,1.0],[7245,1.0],[7249,1.0],[7252,1.0],[7255,1.0],[7259,1.0],[7263,1.0],[7270,1.0],[7270,1.0],[7277,1.0],[7280,1.0],[7284,1.0],[7287,1.0],[7290,1.0],[7295,1.0],[7300,1.0],[7305,1.0],[7308,1.0],[7312,1.0],[7315,1.0],[7318,1.0],[7322,1.0],[7326,1.0],[7329,1.0],[7334,1.0],[7337,1.0],[7340,1.0],[7343,1.0],[7346,1.0],[7354,1.0],[7357,1.0],[7361,1.0],[7364,1.0],[7368,1.0],[7371,1.0],[7375,1.0],[7378,1.0],[7382,1.0],[7385,1.0],[7389,1.0],[7396,1.0],[7396,1.0],[7403,1.0],[7406,1.0],[7411,1.0],[7414,1.0],[7417,1.0],[7420,1.0],[7424,1.0],[7427,1.0],[7434,1.0],[7437,1.0],[7441,1.0],[7445,1.0],[7448,1.0],[7452,1.0],[7455,1.0],[7459,1.0],[7462,1.0],[7466,1.0],[7469,1.0],[7473,1.0],[7480,1.0],[7483,1.0],[7486,1.0],[7494,1.0],[7497,1.0],[7501,1.0],[7550,1.0],[7553,1.0],[7557,1.0],[7560,1.0],[7563,1.0],[7567,1.0],[7571,1.0],[7574,1.0],[7578,1.0],[7585,1.0],[7585,1.0],[7591,1.0],[7595,1.0],[7599,1.0],[7602,1.0],[7606,1.0],[7609,1.0],[7613,1.0],[7616,1.0],[7619,1.0],[7623,1.0],[7627,1.0],[7630,1.0],[7634,1.0],[7641,1.0],[7644,1.0],[7648,1.0],[7651,1.0],[7655,1.0],[7658,1.0],[7661,1.0],[7665,1.0],[7670,1.0],[7676,1.0],[7679,1.0],[7682,1.0],[7686,1.0],[7690,1.0],[7693,1.0],[7697,1.0],[7700,1.0],[7704,1.0],[7710,1.0],[7714,1.0],[7718,1.0],[7721,1.0],[7725,1.0],[7728,1.0],[7731,1.0],[7735,1.0],[7739,1.0],[7742,1.0],[7746,1.0],[7749,1.0],[7753,1.0],[7756,1.0],[7761,1.0],[7767,1.0],[7774,1.0],[7774,1.0],[7780,1.0],[7784,1.0],[7788,1.0],[7791,1.0],[7795,1.0],[7798,1.0],[7801,1.0],[7805,1.0],[7809,1.0],[7812,1.0],[7816,1.0],[7819,1.0],[7823,1.0],[7826,1.0],[7830,1.0],[7833,1.0],[7836,1.0],[7844,1.0],[7847,1.0]]}]};
+  let BT = BR.periods[0];
+  const dayTicks = (d0, d1) => { const o = []; const y0 = new Date(D0 + d0 * 864e5).getUTCFullYear(), y1 = new Date(D0 + d1 * 864e5).getUTCFullYear(); for (let y = y0; y <= y1 + 1; y++) { const d = (Date.UTC(y, 0, 1) - D0) / 864e5; if (d >= d0 && d <= d1) o.push(d); } return o.length > 6 ? o.filter((_, k) => k % 2 === 0) : o; };
+  const pFlat = makePlot('cvFlat', w => Math.round(Math.min(Math.max(w * 0.75, 230), 330)), { ml: 50, mr: 10, mt: 10, mb: 40 }, P => {
+    const all = BT.flat.concat(BT.fav.series).map(p => p[1]); let lo = Math.min(0, ...all), hi = Math.max(0, ...all); const pad = (hi - lo) * 0.08 || 1; lo -= pad; hi += pad;
+    const d0 = BT.flat[0][0], d1 = BT.flat[BT.flat.length - 1][0];
+    P.dom(d0, d1, lo, hi); P.axes(dayTicks(d0, d1), ticks(lo, hi, 5), shortDate, v => int(v), 'Race date (held-out period)', 'Profit (units)');
+    P.clip(); P.line([[d0, 0], [d1, 0]], C.muted, 1, [2, 3]); P.line(BT.fav.series, C.curve, 2); P.line(BT.flat, C.accent, 2.2);
+    if (P.hover) { const x = P.px(P.hover.d); P.ctx.strokeStyle = C.muted; P.ctx.lineWidth = 1; P.ctx.beginPath(); P.ctx.moveTo(x, P.L.mt); P.ctx.lineTo(x, P.L.H - P.L.mb); P.ctx.stroke(); }
+    P.ctx.restore();
+  }, (P, x) => {
+    if (x < P.L.ml || x > P.L.W - P.L.mr) return null;
+    const d = P.ix(x); let k = BT.flat.findIndex(p => p[0] >= d); if (k < 0) k = BT.flat.length - 1;
+    return { d: BT.flat[k][0], html: `<b>${dateOf(BT.flat[k][0])}</b><br>model: ${BT.th['0.0'].n ? sg(BT.flat[k][1], 1) + ' units' : 'no bets placed'}<br>favourite: ${sg(BT.fav.series[k][1], 1)} units` };
+  });
+  const pKel = makePlot('cvKel', w => Math.round(Math.min(Math.max(w * 0.75, 230), 330)), { ml: 60, mr: 10, mt: 10, mb: 40 }, P => {
+    const ys = BT.kel.map(p => p[1]); let lo = Math.min(1, ...ys), hi = Math.max(1, ...ys); const pad = (hi - lo) * 0.08 || 0.05; lo -= pad; hi += pad;
+    const d0 = BT.kel[0][0], d1 = BT.kel[BT.kel.length - 1][0];
+    P.dom(d0, d1, lo, hi); P.axes(dayTicks(d0, d1), ticks(lo, hi, 5), shortDate, v => fx(v, hi - lo < 0.5 ? 2 : 1) + '×', 'Race date (held-out period)', 'Bankroll');
+    P.clip(); P.line([[d0, 1], [d1, 1]], C.muted, 1, [2, 3]); P.line(BT.kel, C.fit, 2.2);
+    if (P.hover) { const x = P.px(P.hover.d); P.ctx.strokeStyle = C.muted; P.ctx.lineWidth = 1; P.ctx.beginPath(); P.ctx.moveTo(x, P.L.mt); P.ctx.lineTo(x, P.L.H - P.L.mb); P.ctx.stroke(); }
+    P.ctx.restore();
+  }, (P, x) => {
+    if (x < P.L.ml || x > P.L.W - P.L.mr) return null;
+    const d = P.ix(x); let k = BT.kel.findIndex(p => p[0] >= d); if (k < 0) k = BT.kel.length - 1;
+    return { d: BT.kel[k][0], html: `<b>${dateOf(BT.kel[k][0])}</b><br>${BT.th['0.0'].n ? 'bankroll ' + fx(BT.kel[k][1], 3) + '×' : 'no bets placed'}` };
+  });
+  const VARS6 = [['draw_rel', 'Draw (rail 0, widest 1)', 1], ['draw_x_HV', 'Draw × Happy Valley', 1], ['draw_x_sprint', 'Draw × sprint (≤ 1,200 m)', 1], ['wt_carried', 'Weight carried', 0], ['rating', 'Official rating', 1], ['log_starts', 'log(1 + previous starts)', 1], ['first_start', 'First start', 1], ['last_place', 'Last finish (0 won, 1 last)', 1], ['avg4_place', 'Average finish, last 4 runs', 1], ['avg4_lengths', 'Average lengths beaten, last 4', 1], ['career_win_pct', 'Career win rate', 1], ['log_days_since', 'log days since last run', 1], ['layoff_90', 'Layoff over 90 days', 1], ['body_wt_chg', 'Body-weight change', 1], ['abs_body_wt_chg', '|Body-weight change|', 0], ['dist_chg', 'Distance change', 0], ['abs_dist_chg', '|Distance change|', 1], ['rating_chg', 'Rating change', 0], ['log_prev_odds', 'log payout in previous race', 1], ['same_course_prev', 'Same course as last run', 1], ['first_time_gear', 'First-time gear', 0], ['jockey_logit', 'Jockey (logit win rate)', 1], ['trainer_logit', 'Trainer (logit win rate)', 1]];
+  function renderS6() {
+    const b = BT, t0 = b.th['0.0'], era = b.key === 'benter_era';
+    $('perEra').setAttribute('aria-pressed', era); $('perMod').setAttribute('aria-pressed', !era);
+    const roiTxt = t => t.n ? (t.roi > 0 ? '+' : '') + pct(t.roi, 1) + (t.se == null ? '' : ' ± ' + fx(t.se * 100, 1)) : '–';
+    const sgn = v => v > 0 ? 'up' : v < 0 ? 'dn' : '';
+    const row = (name, t) => `<tr><td>${name}</td><td>${int(t.n)}</td><td>${t.n ? pct(t.hit, 1) : '–'}</td><td class="${t.n ? sgn(t.roi) : ''}">${roiTxt(t)}</td><td>${fx(t.kw, 2)}×</td><td>${pct(t.dd, 0)}</td></tr>`;
+    $('btTab').tBodies[0].innerHTML = row('Edge > 0%', t0) + row('Edge > 5%', b.th['0.05']) + row('Edge > 10%', b.th['0.1']) +
+      row('Weak penalty, edge > 0%', b.weak.th['0.0']) +
+      `<tr><td>Favourite, 1 per race</td><td>${int(b.fav.n)}</td><td>–</td><td class="${sgn(b.fav.roi)}">${pct(b.fav.roi, 1)} ± ${fx(b.fav.se * 100, 1)}</td><td>–</td><td>–</td></tr>`;
+    $('lgFlat').lastChild.textContent = t0.n ? 'Model, 1 unit per bet' : 'Model: no bets placed';
+    $('lgKel').lastChild.textContent = t0.n ? 'Model, quarter Kelly' : 'Model: no bets placed';
+    const yr = a => a[0] === a[1] ? a[0] : a[0] + '–' + a[1];
+    $('btKV').innerHTML = `<span>Fitted on</span><span>${yr(b.train)} (${int(b.races.train)} races)</span><span>Validation block</span><span>${yr(b.valid)} (${int(b.races.valid)} races)</span><span>Tested on</span><span>${yr(b.test)} (${int(b.races.test)} races)</span><span>Variables used</span><span>${b.nv} of 23</span><span>L2 penalty picked</span><span>${b.lam}</span><span>Weight a on log q</span><span>${fx(b.a, 3)}</span><span>Weight, market alone</span><span>${fx(b.aMkt, 3)}</span><span>Test R², model</span><span>${fx(b.r2, 4)}</span><span>Test R², market alone</span><span>${fx(b.r2m, 4)}</span><span>Log-lik gain per race</span><span>${sg(b.gain, 4)} ± ${fx(b.gainSe, 4)}</span>`;
+    let msg;
+    const t5 = b.th['0.05'];
+    if (era) {
+      msg = `<p>Body weight change and first-time gear are not recorded in the 1985–93 training seasons, so this period uses ${b.nv} of the 23 variables.</p>` +
+        `<p>The variables carry real information in this period. The model beats the market alone on the held-out races (pseudo R² ${fx(b.r2, 4)} against ${fx(b.r2m, 4)}), and the log-likelihood gain is about ${fx(b.gain / b.gainSe, 1)} standard errors.</p>` +
+        `<p>But the information is small next to the take. At edge 0% the model bets ${int(t0.n)} horses, mostly longshots (average payout ${fx(t0.pay, 0)}), and wins ${pct(t0.hit, 1)} of them. Flat ROI is <b>${pct(t0.roi, 1)} ± ${fx(t0.se * 100, 1)}</b>. At edge 5% it is ${(t5.roi > 0 ? '+' : '') + pct(t5.roi, 1)} ± ${fx(t5.se * 100, 1)}. Both are within one standard error of zero. They are better than betting the favourite (${pct(b.fav.roi, 1)} ± ${fx(b.fav.se * 100, 1)}). Quarter Kelly ends at ${fx(t0.kw, 2)}× with a ${pct(t0.dd, 0)} drawdown.</p>` +
+        `<p><b>Conclusion.</b> Some edge over the crowd existed in Benter's era. The Modern view shows it gone. With the extra variables the edge is slightly larger, but this model still does not prove a profit, because the standard error is about ${fx(t0.se * 100, 0)} points. Benter's 80 variables, private data, exotic bets and rebates are what could turn a small edge into steady profit. The last two seasons (2002–03) are thin in this data.</p>`;
+    } else {
+      msg = `<p><b>No bets.</b> The validation block picks the strongest penalty, which shrinks all 23 handicapping variables to about zero. The model is then essentially the market itself (pseudo R² ${fx(b.r2, 4)} against ${fx(b.r2m, 4)} for the market alone), and no horse has an edge above 0%.</p>` +
+        `<p>To check, the weak-penalty row forces the variables in. It places ${int(b.weak.th['0.0'].n)} bets with a flat ROI of <b>${pct(b.weak.th['0.0'].roi, 1)} ± ${fx(b.weak.th['0.0'].se * 100, 1)}</b>, and its pseudo R² (${fx(b.weak.r2, 4)}) is below the market's (${fx(b.r2m, 4)}). The variables add noise, not information. The favourite loses ${pct(-b.fav.roi, 1)} per race.</p>` +
+        `<p><b>Conclusion.</b> In 2013–2017 these variables do not explain anything the crowd has missed, which fits the era table in Part II. When a profit rests on a few dozen bets, the sample is too small to tell luck from skill.</p>`;
+    }
+    $('btVars').innerHTML = '<li><b class="on">q</b><span>Log of the crowd\'s chance, log q (the starting point)</span></li>' + VARS6.map(([id, nm, lk]) => `<li${b.dropped.includes(id) ? ' class="off"' : ''}><b${lk ? ' class="on"' : ''}>${lk ? 'L' : '–'}</b><span>${nm}</span></li>`).join('');
+    $('btCall').innerHTML = msg;
+    dirty(pFlat, pKel);
+  }
+
+  // ---------- wiring ----------
+  $('viewBins').onclick = () => { S.view = 'bins'; renderS1(); }; $('viewRank').onclick = () => { S.view = 'rank'; renderS1(); };
+  $('oddsIn').oninput = renderOdds;
+  $('alpha').oninput = e => { S.alpha = +e.target.value; s2Slider(); };
+  $('alphaMle').onclick = () => { S.alpha = F.alphaHat; renderS2(); };
+  $('alphaOne').onclick = () => { S.alpha = 1; renderS2(); };
+  const exRnd = mulberry32(99);
+  $('exNew').onclick = () => { let r; do { r = Math.floor(exRnd() * R); } while (rN[r] < 10 || !clean[r]); S.exRace = r; renderS2(false); };
+  $('evIn').onclick = () => { S.evalOut = false; renderS3(); }; $('evOut').onclick = () => { S.evalOut = true; renderS3(); };
+  $('cutSel').onchange = e => { S.cut = +e.target.value; setCut(); renderS3(); };
+  $('refit').onclick = () => { fitFull(); renderS3(); renderS5(); };
+  $('ex41').onclick = () => { S.kb = 4; S.kp = 0.25; renderS4(); }; $('ex121').onclick = () => { S.kb = 12; S.kp = 0.1; renderS4(); };
+  let s4t = 0; const s4 = () => { cancelAnimationFrame(s4t); s4t = requestAnimationFrame(() => renderS4()); };
+  $('kb').oninput = e => { S.kb = +e.target.value; s4(); }; $('kp').oninput = e => { S.kp = +e.target.value; s4(); };
+  $('nBets').oninput = e => { S.nBets = +e.target.value; s4(); };
+  $('simRun').onclick = () => { S.seed++; renderS4(); };
+  $('mtgSel').onchange = e => { const k = +e.target.value; fillRaces(k); S.race = meetings[k].races[0]; renderS5(); };
+  $('raceSel').onchange = e => { S.race = +e.target.value; renderS5(); };
+  const rRnd = mulberry32(2024);
+  $('raceRand').onclick = () => { let r; do { r = Math.floor(rRnd() * R); } while (!clean[r]); S.race = r; renderS5(); };
+  $('raceMulti').onclick = () => { const c = pickMulti(); if (!c.length) { $('raceCall').innerHTML = '<p>At this take no race has a bet on two to five horses. Lower the take.</p>'; return; } S.race = c[Math.floor(rRnd() * c.length)]; renderS5(); };
+  $('take5').oninput = e => { S.take5 = +e.target.value; renderS5(); };
+  $('perEra').onclick = () => { BT = BR.periods[0]; renderS6(); }; $('perMod').onclick = () => { BT = BR.periods[1]; renderS6(); };
+
+  function renderAll() { renderS1(); renderS2(); renderS3(); renderS5(); renderS6(); }
+  function recolor() { readColors(); renderS4(false); plots.forEach(p => p.dirty = true); schedule(); }
+  new MutationObserver(recolor).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class', 'style'] });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', recolor);
+
+  // first paint: section 1 needs only the public probabilities, the fits follow in the next frame
+  setConv();
+  basicStats();
+  renderS1();
+  renderS4();
+  fillMeetings();
+  setTimeout(() => {
+    const t0 = performance.now();
+    fitAll();
+    S.alpha = Math.round(F.alphaHat * 200) / 200;
+    S.exRace = exampleRace();
+    const multi = pickMulti(); S.race = multi.length ? multi[multi.length - 1] : R - 1;
+    fillRaces(meetOfRace[S.race]);
+    renderAll();
+    F.totalMs = performance.now() - t0;
+    window.__benter = { F, S, ms: F.totalMs }; // for verification
+  }, 30);
+})();
+</script>
+
+<script>
+/* Part II: Polson's 1979-2018 refit. Small tables are inline (P2); the test-season runners come from benter-hk-data.js. */
+(() => {
+  const $ = id => document.getElementById(id);
+  const P2 = {"names":["draw_rel","draw_x_HV","draw_x_sprint","wt_carried","rating","log_starts","first_start","last_place","avg4_place","avg4_lengths","career_win_pct","log_days_since","layoff_90","body_wt_chg","abs_body_wt_chg","dist_chg","abs_dist_chg","rating_chg","log_prev_odds","same_course_prev","first_time_gear","jockey_logit","trainer_logit"],"full":{"b":[-0.0685,-0.1236,-0.021,-0.1486,0.1545,-0.1795,-0.0611,-0.1929,-0.2504,-0.0433,0.0641,-0.0435,-0.0241,-0.0256,0.0017,-0.0119,-0.0328,-0.0095,-0.2302,0.0515,0.0237,0.2572,0.0465],"se":[0.0186,0.0161,0.0167,0.0303,0.0284,0.0173,0.0173,0.0219,0.0307,0.0304,0.0115,0.0187,0.0184,0.0143,0.0145,0.015,0.0147,0.0166,0.0189,0.015,0.014,0.0162,0.0129],"raw":[-0.2121,-0.6904,-0.1098,-0.0248,0.0272,-0.206,-0.3353,-0.6502,-1.2056,-0.0142,0.6222,-0.067,-0.099,-0.0023,0.0002,-0.0939,-0.3259,-0.0036,-0.2447,0.1202,0.0982,0.5849,0.2334]},"bic":["avg4_place","jockey_logit","log_prev_odds","draw_x_HV","last_place","log_starts","career_win_pct","draw_rel","same_course_prev","log_days_since","trainer_logit","first_start"],"lasso":[{"lam":0.03,"k":17,"vll":-3440.59,"b":[-0.0558,-0.1052,-0.0039,0.0,0.0067,-0.1047,-0.0024,-0.1747,-0.266,0.0,0.0643,-0.0183,-0.001,-0.0011,0.0,0.0,-0.0007,0.0,-0.2283,0.033,0.0,0.2194,0.0357]},{"lam":0.024644,"k":17,"vll":-3439.14,"b":[-0.058,-0.1085,-0.0068,0.0,0.0117,-0.1166,-0.0119,-0.1762,-0.2683,0.0,0.0636,-0.0222,-0.0047,-0.0054,0.0,0.0,-0.0059,0.0,-0.2294,0.0361,0.0,0.2208,0.0383]},{"lam":0.020243,"k":18,"vll":-3438.21,"b":[-0.0598,-0.1111,-0.0093,0.0,0.0158,-0.1267,-0.02,-0.1775,-0.266,-0.0061,0.0632,-0.0253,-0.0077,-0.0089,0.0,0.0,-0.0103,0.0,-0.23,0.0388,0.0,0.2219,0.0404]},{"lam":0.016629,"k":19,"vll":-3437.69,"b":[-0.0613,-0.1133,-0.0113,0.0,0.0192,-0.1347,-0.0267,-0.1788,-0.2638,-0.0116,0.063,-0.028,-0.0102,-0.0118,0.0,0.0,-0.014,0.0,-0.2303,0.041,0.0029,0.2227,0.0422]},{"lam":0.01366,"k":19,"vll":-3437.44,"b":[-0.0626,-0.1152,-0.013,0.0,0.022,-0.1411,-0.0323,-0.18,-0.2621,-0.0161,0.0629,-0.0304,-0.0123,-0.0141,0.0,0.0,-0.017,0.0,-0.2305,0.0428,0.0067,0.2234,0.0437]},{"lam":0.011221,"k":20,"vll":-3437.17,"b":[-0.0636,-0.1166,-0.0144,-0.0211,0.0412,-0.1472,-0.0372,-0.181,-0.2603,-0.0205,0.0627,-0.0324,-0.0139,-0.016,0.0,0.0,-0.0198,0.0,-0.2305,0.0443,0.0098,0.2282,0.0443]},{"lam":0.009218,"k":20,"vll":-3437.1,"b":[-0.0644,-0.1179,-0.0155,-0.0438,0.0613,-0.1524,-0.0413,-0.1818,-0.2587,-0.0244,0.0625,-0.0341,-0.0153,-0.0176,0.0,0.0,-0.0221,0.0,-0.2304,0.0455,0.0124,0.2333,0.0447]},{"lam":0.007572,"k":20,"vll":-3437.2,"b":[-0.0652,-0.1189,-0.0165,-0.0625,0.0779,-0.1568,-0.0447,-0.1825,-0.2574,-0.0275,0.0624,-0.0355,-0.0165,-0.019,0.0,0.0,-0.0241,0.0,-0.2304,0.0465,0.0146,0.2375,0.0451]},{"lam":0.00622,"k":20,"vll":-3437.39,"b":[-0.0657,-0.1197,-0.0173,-0.078,0.0916,-0.1603,-0.0475,-0.1831,-0.2562,-0.0302,0.0623,-0.0367,-0.0174,-0.0201,0.0,0.0,-0.0257,0.0,-0.2303,0.0473,0.0163,0.241,0.0453]},{"lam":0.005109,"k":21,"vll":-3437.55,"b":[-0.0662,-0.1204,-0.018,-0.0906,0.1027,-0.1634,-0.0499,-0.1836,-0.2554,-0.0324,0.0622,-0.0377,-0.0183,-0.021,0.0,-0.0011,-0.0269,0.0,-0.2302,0.048,0.0177,0.2439,0.0456]},{"lam":0.004197,"k":21,"vll":-3437.67,"b":[-0.0666,-0.121,-0.0185,-0.1011,0.1121,-0.1662,-0.052,-0.1841,-0.2545,-0.0344,0.0622,-0.0387,-0.0191,-0.0218,0.0,-0.003,-0.0279,0.0,-0.23,0.0485,0.0188,0.2463,0.0457]},{"lam":0.003448,"k":21,"vll":-3437.81,"b":[-0.067,-0.1215,-0.0189,-0.1096,0.1197,-0.1684,-0.0536,-0.1846,-0.2538,-0.0359,0.0622,-0.0394,-0.0198,-0.0225,0.0,-0.0046,-0.0286,0.0,-0.23,0.0491,0.0198,0.2483,0.0458]},{"lam":0.002832,"k":22,"vll":-3437.95,"b":[-0.0673,-0.1218,-0.0192,-0.1167,0.126,-0.1703,-0.055,-0.185,-0.2532,-0.0372,0.0622,-0.0401,-0.0203,-0.0231,0.0,-0.0059,-0.0293,-0.0001,-0.2299,0.0495,0.0206,0.2499,0.0459]},{"lam":0.002326,"k":22,"vll":-3438.06,"b":[-0.0674,-0.1222,-0.0196,-0.1224,0.1311,-0.172,-0.0561,-0.1863,-0.2527,-0.0384,0.0625,-0.0406,-0.0209,-0.0235,0.0,-0.0069,-0.0299,-0.0017,-0.2299,0.0498,0.0211,0.2512,0.046]},{"lam":0.001911,"k":22,"vll":-3438.16,"b":[-0.0676,-0.1224,-0.0198,-0.1271,0.1352,-0.1733,-0.057,-0.1875,-0.2523,-0.0391,0.0628,-0.0411,-0.0215,-0.0239,0.0,-0.0078,-0.0304,-0.0031,-0.23,0.0501,0.0216,0.2523,0.0461]},{"lam":0.00157,"k":22,"vll":-3438.24,"b":[-0.0678,-0.1226,-0.02,-0.1309,0.1386,-0.1744,-0.0577,-0.1885,-0.2519,-0.04,0.0631,-0.0414,-0.0219,-0.0242,0.0,-0.0085,-0.0308,-0.0043,-0.2301,0.0504,0.022,0.2531,0.0462]},{"lam":0.00129,"k":22,"vll":-3438.33,"b":[-0.0679,-0.1228,-0.0202,-0.134,0.1414,-0.1754,-0.0583,-0.1893,-0.2517,-0.0405,0.0633,-0.0418,-0.0222,-0.0244,0.0,-0.0091,-0.0312,-0.0052,-0.2301,0.0506,0.0223,0.2539,0.0462]},{"lam":0.001059,"k":22,"vll":-3438.39,"b":[-0.068,-0.1229,-0.0204,-0.1367,0.1438,-0.1761,-0.0588,-0.1899,-0.2514,-0.041,0.0634,-0.042,-0.0225,-0.0246,0.0,-0.0096,-0.0314,-0.0059,-0.2301,0.0507,0.0225,0.2545,0.0463]},{"lam":0.00087,"k":22,"vll":-3438.49,"b":[-0.0676,-0.1239,-0.0205,-0.1391,0.1467,-0.1775,-0.0597,-0.1934,-0.2496,-0.0393,0.0645,-0.0418,-0.0232,-0.0245,0.0,-0.01,-0.0309,-0.0073,-0.2311,0.0499,0.022,0.2546,0.0455]},{"lam":0.000715,"k":23,"vll":-3438.24,"b":[-0.0698,-0.1216,-0.0198,-0.1413,0.1476,-0.176,-0.0598,-0.1933,-0.2429,-0.05,0.0628,-0.0437,-0.0213,-0.0269,0.0009,-0.0105,-0.0319,-0.0088,-0.2343,0.0529,0.0232,0.2543,0.041]},{"lam":0.000587,"k":23,"vll":-3438.53,"b":[-0.0682,-0.1233,-0.0207,-0.1419,0.1485,-0.1777,-0.0599,-0.1912,-0.251,-0.042,0.0637,-0.0427,-0.0232,-0.0251,0.0007,-0.0106,-0.032,-0.0075,-0.2302,0.0511,0.0231,0.2556,0.0463]},{"lam":0.000482,"k":23,"vll":-3438.64,"b":[-0.0687,-0.1225,-0.021,-0.1424,0.1486,-0.1775,-0.0604,-0.1923,-0.2528,-0.0384,0.0642,-0.0433,-0.0235,-0.0251,0.0008,-0.011,-0.0323,-0.0083,-0.2318,0.0505,0.0235,0.2558,0.0463]},{"lam":0.000396,"k":23,"vll":-3438.6,"b":[-0.0683,-0.1234,-0.0208,-0.1442,0.1505,-0.1782,-0.0602,-0.1917,-0.2509,-0.0424,0.0638,-0.0429,-0.0235,-0.0253,0.0011,-0.011,-0.0322,-0.0081,-0.2302,0.0512,0.0233,0.2561,0.0464]},{"lam":0.000325,"k":23,"vll":-3438.36,"b":[-0.0687,-0.1199,-0.0239,-0.1424,0.149,-0.1789,-0.0608,-0.1959,-0.2495,-0.0427,0.0638,-0.0434,-0.0241,-0.0251,0.0019,-0.0123,-0.0319,-0.0108,-0.2303,0.051,0.0237,0.2564,0.045]},{"lam":0.000267,"k":23,"vll":-3438.56,"b":[-0.069,-0.1239,-0.0199,-0.1455,0.1521,-0.1784,-0.0614,-0.1903,-0.2494,-0.0445,0.0621,-0.0427,-0.0235,-0.0254,0.0017,-0.011,-0.0329,-0.0075,-0.2288,0.0509,0.0242,0.2574,0.0472]},{"lam":0.00022,"k":23,"vll":-3438.65,"b":[-0.0695,-0.1222,-0.0209,-0.1463,0.1529,-0.1793,-0.0625,-0.1905,-0.2525,-0.0406,0.0632,-0.0429,-0.024,-0.0259,0.002,-0.0109,-0.033,-0.0076,-0.2298,0.0506,0.0244,0.2555,0.0466]},{"lam":0.00018,"k":23,"vll":-3438.66,"b":[-0.0684,-0.1235,-0.0209,-0.1467,0.1527,-0.1789,-0.0607,-0.1924,-0.2505,-0.043,0.064,-0.0432,-0.0239,-0.0255,0.0014,-0.0115,-0.0325,-0.0089,-0.2302,0.0514,0.0235,0.2567,0.0464]},{"lam":0.000148,"k":23,"vll":-3438.58,"b":[-0.0697,-0.1225,-0.0194,-0.1484,0.154,-0.1792,-0.0606,-0.1932,-0.2508,-0.0419,0.0641,-0.0431,-0.024,-0.0256,0.0015,-0.0121,-0.0322,-0.0093,-0.231,0.0517,0.0235,0.2567,0.0455]},{"lam":0.000122,"k":23,"vll":-3438.68,"b":[-0.0694,-0.1233,-0.0202,-0.1485,0.1541,-0.1791,-0.0609,-0.1932,-0.2508,-0.0422,0.0642,-0.0431,-0.0241,-0.0257,0.0011,-0.0117,-0.0328,-0.0097,-0.2308,0.0517,0.0238,0.2575,0.0455]},{"lam":0.0001,"k":23,"vll":-3438.69,"b":[-0.0684,-0.1236,-0.021,-0.1475,0.1534,-0.1792,-0.0609,-0.1926,-0.2505,-0.0431,0.0641,-0.0434,-0.0239,-0.0255,0.0016,-0.0117,-0.0326,-0.0091,-0.2302,0.0514,0.0236,0.2569,0.0464]}],"lamSparse":0.020243,"lamBest":0.009218,"step":[{"k":1,"v":"avg4_place","bic":27860.2,"vll":-3571.09,"tll":-13925.76},{"k":2,"v":"jockey_logit","bic":27347.4,"vll":-3512.0,"tll":-13664.98},{"k":3,"v":"log_prev_odds","bic":27119.2,"vll":-3503.58,"tll":-13546.53},{"k":4,"v":"draw_x_HV","bic":26958.4,"vll":-3486.32,"tll":-13461.79},{"k":5,"v":"last_place","bic":26848.7,"vll":-3463.79,"tll":-13402.6},{"k":6,"v":"log_starts","bic":26768.2,"vll":-3455.1,"tll":-13358.03},{"k":7,"v":"career_win_pct","bic":26730.7,"vll":-3449.54,"tll":-13334.91},{"k":8,"v":"draw_rel","bic":26715.1,"vll":-3444.75,"tll":-13322.74},{"k":9,"v":"same_course_prev","bic":26703.2,"vll":-3445.01,"tll":-13312.47},{"k":10,"v":"log_days_since","bic":26691.3,"vll":-3442.27,"tll":-13302.14},{"k":11,"v":"trainer_logit","bic":26684.6,"vll":-3441.5,"tll":-13294.46},{"k":12,"v":"first_start","bic":26683.7,"vll":-3443.03,"tll":-13289.66}],"r2":[{"m":"draw only","k":3,"tr":0.006,"va":0.005,"te":0.0054},{"m":"full (23 vars)","k":23,"tr":0.1193,"va":0.1049,"te":0.122},{"m":"stepwise BIC","k":12,"tr":0.1177,"va":0.1037,"te":0.121},{"m":"lasso (sparse)","k":18,"tr":0.1183,"va":0.1049,"te":0.121},{"m":"public odds alone","k":0,"tr":0.1756,"va":0.1684,"te":0.1967},{"m":"combined (stage 2)","k":2,"tr":null,"va":0.1687,"te":0.1975}],"era":[{"s":"1980 to 1985","n":1396,"f":0.0603,"p":0.1404,"c":0.1409,"a":0.1066,"ase":0.0604,"b":0.974,"bse":0.047},{"s":"1986 to 1991","n":1456,"f":0.0754,"p":0.1412,"c":0.1415,"a":0.0812,"ase":0.0589,"b":0.9565,"bse":0.0475},{"s":"1992 to 1997","n":1709,"f":0.0996,"p":0.1589,"c":0.1604,"a":0.1836,"ase":0.0513,"b":0.9063,"bse":0.0415},{"s":"1998 to 2003","n":573,"f":0.1186,"p":0.171,"c":0.1741,"a":0.2514,"ase":0.087,"b":0.8828,"bse":0.0734},{"s":"2004 to 2009","n":2122,"f":0.1129,"p":0.1767,"c":0.177,"a":-0.0163,"ase":0.0459,"b":1.0597,"bse":0.0423},{"s":"2010 to 2017","n":3098,"f":0.1187,"p":0.1958,"c":0.1972,"a":-0.1335,"ase":0.0384,"b":1.1654,"bse":0.0354}],"draw":[{"v":"HV","sp":0,"d":1,"n":1012,"w":113,"f":12.259},{"v":"HV","sp":0,"d":2,"n":1016,"w":108,"f":12.262},{"v":"HV","sp":0,"d":3,"n":1016,"w":110,"f":12.262},{"v":"HV","sp":0,"d":4,"n":1016,"w":92,"f":12.262},{"v":"HV","sp":0,"d":5,"n":1016,"w":87,"f":12.262},{"v":"HV","sp":0,"d":6,"n":1016,"w":89,"f":12.262},{"v":"HV","sp":0,"d":7,"n":1014,"w":73,"f":12.262},{"v":"HV","sp":0,"d":8,"n":1016,"w":76,"f":12.262},{"v":"HV","sp":0,"d":9,"n":1016,"w":63,"f":12.262},{"v":"HV","sp":0,"d":10,"n":1013,"w":67,"f":12.261},{"v":"HV","sp":0,"d":11,"n":1014,"w":64,"f":12.26},{"v":"HV","sp":0,"d":12,"n":1016,"w":64,"f":12.262},{"v":"HV","sp":0,"d":13,"n":150,"w":4,"f":13.773},{"v":"HV","sp":0,"d":14,"n":127,"w":6,"f":13.921},{"v":"HV","sp":1,"d":1,"n":813,"w":112,"f":12.082},{"v":"HV","sp":1,"d":2,"n":813,"w":100,"f":12.082},{"v":"HV","sp":1,"d":3,"n":813,"w":81,"f":12.082},{"v":"HV","sp":1,"d":4,"n":813,"w":82,"f":12.082},{"v":"HV","sp":1,"d":5,"n":813,"w":85,"f":12.082},{"v":"HV","sp":1,"d":6,"n":813,"w":67,"f":12.082},{"v":"HV","sp":1,"d":7,"n":813,"w":58,"f":12.082},{"v":"HV","sp":1,"d":8,"n":812,"w":57,"f":12.083},{"v":"HV","sp":1,"d":9,"n":813,"w":46,"f":12.082},{"v":"HV","sp":1,"d":10,"n":813,"w":44,"f":12.082},{"v":"HV","sp":1,"d":11,"n":813,"w":42,"f":12.082},{"v":"HV","sp":1,"d":12,"n":813,"w":38,"f":12.082},{"v":"HV","sp":1,"d":13,"n":38,"w":1,"f":13.763},{"v":"HV","sp":1,"d":14,"n":30,"w":0,"f":14.0},{"v":"ST","sp":0,"d":1,"n":2782,"w":235,"f":13.529},{"v":"ST","sp":0,"d":2,"n":2792,"w":215,"f":13.53},{"v":"ST","sp":0,"d":3,"n":2792,"w":236,"f":13.529},{"v":"ST","sp":0,"d":4,"n":2783,"w":229,"f":13.531},{"v":"ST","sp":0,"d":5,"n":2789,"w":232,"f":13.532},{"v":"ST","sp":0,"d":6,"n":2780,"w":201,"f":13.534},{"v":"ST","sp":0,"d":7,"n":2795,"w":237,"f":13.526},{"v":"ST","sp":0,"d":8,"n":2798,"w":191,"f":13.528},{"v":"ST","sp":0,"d":9,"n":2776,"w":179,"f":13.536},{"v":"ST","sp":0,"d":10,"n":2783,"w":167,"f":13.53},{"v":"ST","sp":0,"d":11,"n":2778,"w":179,"f":13.533},{"v":"ST","sp":0,"d":12,"n":2789,"w":206,"f":13.53},{"v":"ST","sp":0,"d":13,"n":2642,"w":179,"f":13.617},{"v":"ST","sp":0,"d":14,"n":2368,"w":160,"f":13.708},{"v":"ST","sp":1,"d":1,"n":1313,"w":103,"f":13.19},{"v":"ST","sp":1,"d":2,"n":1313,"w":121,"f":13.187},{"v":"ST","sp":1,"d":3,"n":1313,"w":106,"f":13.188},{"v":"ST","sp":1,"d":4,"n":1310,"w":110,"f":13.19},{"v":"ST","sp":1,"d":5,"n":1311,"w":111,"f":13.193},{"v":"ST","sp":1,"d":6,"n":1318,"w":107,"f":13.186},{"v":"ST","sp":1,"d":7,"n":1301,"w":97,"f":13.195},{"v":"ST","sp":1,"d":8,"n":1320,"w":84,"f":13.185},{"v":"ST","sp":1,"d":9,"n":1307,"w":85,"f":13.194},{"v":"ST","sp":1,"d":10,"n":1303,"w":98,"f":13.196},{"v":"ST","sp":1,"d":11,"n":1311,"w":102,"f":13.19},{"v":"ST","sp":1,"d":12,"n":1312,"w":89,"f":13.189},{"v":"ST","sp":1,"d":13,"n":937,"w":54,"f":13.671},{"v":"ST","sp":1,"d":14,"n":837,"w":61,"f":13.772}],"resid":{"LR":63.0,"df":23,"R2":{"market_only_refit":{"train":0.17588428420583124,"valid":0.1686327756027065,"test":0.19728555347582621},"market_plus_selected":{"train":0.17692637954787338,"valid":0.1680069182818006,"test":0.19643974195409208}},"vars":["avg4_place","wt_carried"]},"stage2":{"alpha":-0.02903921574530432,"alpha_se":0.05464807188850121,"beta":1.0632157062232488,"beta_se":0.050203506505419576},"n":{"runs":{"train":74551,"valid":19127,"test":47876},"races":{"train":5997,"valid":1522,"test":3860}},"flatAll":-0.2665};
+  const HK = window.BENTER_HK;
+
+  // ---------- formatting ----------
+  const minus = s => s.replace(/^-/, '−');
+  const fx = (v, d) => isFinite(v) ? minus(Number(v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d })) : '–';
+  const pct = (v, d = 1) => isFinite(v) ? (v < 0 ? '−' : '') + Math.abs(v * 100).toFixed(d) + '%' : '–';
+  const int = v => Math.round(v).toLocaleString('en-US');
+  const LAB = {
+    draw_rel: 'Draw (rail 0, widest 1)', draw_x_HV: 'Draw × Happy Valley', draw_x_sprint: 'Draw × sprint (≤ 1,200 m)', wt_carried: 'Weight carried',
+    rating: 'Official rating', log_starts: 'log(1 + previous starts)', first_start: 'First start', last_place: 'Last finish (0 won, 1 last)',
+    avg4_place: 'Average finish, last 4 runs', avg4_lengths: 'Average lengths beaten, last 4', career_win_pct: 'Career win rate',
+    log_days_since: 'log days since last run', layoff_90: 'Layoff over 90 days', body_wt_chg: 'Body-weight change', abs_body_wt_chg: '|Body-weight change|',
+    dist_chg: 'Distance change', abs_dist_chg: '|Distance change|', rating_chg: 'Rating change', log_prev_odds: 'log payout in previous race',
+    same_course_prev: 'Same course as last run', first_time_gear: 'First-time gear', jockey_logit: 'Jockey (logit win rate)', trainer_logit: 'Trainer (logit win rate)'
+  };
+  const lab = n => LAB[n] || n;
+
+  // ---------- colours and plotting (same conventions as Part I) ----------
+  let C = {};
+  function readColors() { const cs = getComputedStyle(document.documentElement); for (const k of ['ink', 'muted', 'line', 'grid', 'accent', 'curve', 'ball', 'fit', 'board', 'surface']) C[k] = cs.getPropertyValue('--' + k).trim(); }
+  readColors();
+  const plots = [];
+  function niceStep(range, target) { const raw = range / target, p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p; return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p; }
+  function ticks(a, b, n) { const s = niceStep(b - a, n), o = []; for (let v = Math.ceil(a / s - 1e-9) * s; v <= b + 1e-9; v += s) o.push(+v.toFixed(10)); return o; }
+  let raf = 0;
+  function schedule() { if (!raf) raf = requestAnimationFrame(() => { raf = 0; for (const P of plots) if (P.dirty) { P.dirty = false; P.ctx.clearRect(0, 0, P.L.W, P.L.H); P.draw(P); } }); }
+  function makePlot(id, sizeFn, mg, drawFn, hoverFn) {
+    const cv = $(id), box = cv.parentElement, tip = box.querySelector('.tip');
+    const P = { cv, ctx: cv.getContext('2d'), L: { W: 300, H: 200, ...mg }, dirty: true, draw: drawFn, hover: null };
+    P.resize = () => {
+      const w = Math.max(200, box.clientWidth - 24), h = sizeFn(w), d = window.devicePixelRatio || 1;
+      cv.style.height = h + 'px'; cv.width = Math.round(w * d); cv.height = Math.round(h * d);
+      P.ctx.setTransform(d, 0, 0, d, 0, 0); P.L = { W: w, H: h, ...mg }; P.dirty = true; schedule();
+    };
+    P.dom = (x0, x1, y0, y1) => { P.D = { x0, x1, y0, y1 }; };
+    P.px = x => P.L.ml + (x - P.D.x0) / (P.D.x1 - P.D.x0) * (P.L.W - P.L.ml - P.L.mr);
+    P.py = y => P.L.mt + (P.D.y1 - y) / (P.D.y1 - P.D.y0) * (P.L.H - P.L.mt - P.L.mb);
+    P.axes = (xt, yt, fxl, fyl, xl, yl) => {
+      const { ctx, L } = P;
+      ctx.font = '11px "JetBrains Mono", ui-monospace, monospace'; ctx.lineWidth = 1;
+      ctx.strokeStyle = C.grid; ctx.fillStyle = C.muted; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+      for (const y of yt) { const p = Math.round(P.py(y)) + .5; ctx.beginPath(); ctx.moveTo(L.ml, p); ctx.lineTo(L.W - L.mr, p); ctx.stroke(); ctx.fillText(fyl(y), L.ml - 6, p); }
+      ctx.textAlign = 'center'; ctx.textBaseline = 'top'; let last = -1e9;
+      for (const x of [...xt].sort((a, b) => P.px(a) - P.px(b))) { const p = Math.round(P.px(x)) + .5; ctx.beginPath(); ctx.moveTo(p, L.mt); ctx.lineTo(p, L.H - L.mb); ctx.stroke(); const t = fxl(x), w = ctx.measureText(t).width; if (p - w / 2 > last + 4) { ctx.fillText(t, p, L.H - L.mb + 6); last = p + w / 2; } }
+      ctx.strokeStyle = C.line; ctx.strokeRect(L.ml + .5, L.mt + .5, L.W - L.ml - L.mr - 1, L.H - L.mt - L.mb - 1);
+      ctx.fillStyle = C.muted; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+      ctx.font = '12px "Atkinson Hyperlegible", system-ui, sans-serif';
+      if (xl) ctx.fillText(xl, (L.ml + L.W - L.mr) / 2, L.H - 1);
+      if (yl) { ctx.save(); ctx.translate(12, (L.mt + L.H - L.mb) / 2); ctx.rotate(-Math.PI / 2); ctx.textBaseline = 'middle'; ctx.fillText(yl, 0, 0); ctx.restore(); }
+    };
+    P.clip = () => { const { ctx, L } = P; ctx.save(); ctx.beginPath(); ctx.rect(L.ml, L.mt, L.W - L.ml - L.mr, L.H - L.mt - L.mb); ctx.clip(); };
+    P.line = (pts, col, w = 2, dash) => { const ctx = P.ctx; ctx.strokeStyle = col; ctx.lineWidth = w; ctx.setLineDash(dash || []); ctx.beginPath(); pts.forEach(([x, y], k) => k ? ctx.lineTo(P.px(x), P.py(y)) : ctx.moveTo(P.px(x), P.py(y))); ctx.stroke(); ctx.setLineDash([]); };
+    P.dot = (x, y, r, col) => { const ctx = P.ctx; ctx.beginPath(); ctx.arc(P.px(x), P.py(y), r, 0, 2 * Math.PI); ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = C.board; ctx.lineWidth = 1.5; ctx.stroke(); };
+    P.vbar = (x, y0, y1, col) => { const ctx = P.ctx; ctx.strokeStyle = col; ctx.globalAlpha = .55; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(P.px(x), P.py(y0)); ctx.lineTo(P.px(x), P.py(y1)); ctx.stroke(); ctx.globalAlpha = 1; };
+    if (hoverFn) {
+      const move = e => {
+        const rc = cv.getBoundingClientRect(), x = e.clientX - rc.left, y = e.clientY - rc.top;
+        const h = hoverFn(P, x, y);
+        P.hover = h; P.dirty = true; schedule();
+        if (!h) { tip.hidden = true; return; }
+        tip.innerHTML = h.html; tip.hidden = false;
+        const bw = box.clientWidth, tw2 = tip.offsetWidth, th = tip.offsetHeight;
+        let lx = cv.offsetLeft + x + 14, ly = cv.offsetTop + y + 12;
+        if (lx + tw2 > bw - 4) lx = cv.offsetLeft + x - tw2 - 14;
+        lx = Math.max(4, lx); if (ly + th > box.clientHeight - 4) ly = Math.max(4, cv.offsetTop + y - th - 12);
+        tip.style.left = lx + 'px'; tip.style.top = ly + 'px';
+      };
+      cv.addEventListener('pointermove', move); cv.addEventListener('pointerdown', move);
+      cv.addEventListener('pointerleave', () => { P.hover = null; tip.hidden = true; P.dirty = true; schedule(); });
+    }
+    new ResizeObserver(P.resize).observe(box);
+    plots.push(P); return P;
+  }
+  const press = (ids, on) => ids.forEach(id => $(id).setAttribute('aria-pressed', id === on));
+  const sq = w => Math.round(Math.min(Math.max(w * 0.72, 250), 440));
+  const near = (P, pts, x, y, r = 22) => { let best = -1, bd = r * r; pts.forEach(([a, b], k) => { const dx = P.px(a) - x, dy = P.py(b) - y, d = dx * dx + dy * dy; if (d < bd) { bd = d; best = k; } }); return best; };
+
+  const NAMES = P2.names, IDX = Object.fromEntries(NAMES.map((n, i) => [n, i]));
+  const RAW = n => P2.full.raw[IDX[n]];
+
+  // ============ 7. draw ============
+  const S7 = { v: 'HV' };
+  function drawSeries(v, sp) {
+    return P2.draw.filter(r => r.v === v && r.sp === sp && r.n >= 100).map(r => { const p = r.w / r.n, se = Math.sqrt(p * (1 - p) / r.n); return { d: r.d, rel: p * r.f, lo: (p - 1.96 * se) * r.f, hi: (p + 1.96 * se) * r.f, n: r.n, w: r.w, f: r.f }; });
+  }
+  function modelCurve(v, sp, n) { // fitted draw effect on the odds, rescaled so the gates average 1
+    const b = RAW('draw_rel') + (v === 'HV' ? RAW('draw_x_HV') : 0) + (sp ? RAW('draw_x_sprint') : 0);
+    const m = []; for (let g = 1; g <= n; g++) m.push(Math.exp(b * (g - 1) / (n - 1)));
+    const avg = m.reduce((a, c) => a + c, 0) / n; return m.map((x, k) => [k + 1, x / avg]);
+  }
+  const pDraw = makePlot('cvDraw', w => Math.round(Math.min(Math.max(w * 0.55, 260), 400)), { ml: 50, mr: 12, mt: 10, mb: 42 }, P => {
+    const A = drawSeries(S7.v, 1), B = drawSeries(S7.v, 0), nmax = Math.max(...A.map(r => r.d), ...B.map(r => r.d));
+    const ymax = Math.max(1.8, ...A.map(r => r.hi), ...B.map(r => r.hi)) * 1.05;
+    P.dom(0.5, nmax + 0.5, 0, ymax);
+    P.axes(ticks(1, nmax, nmax), ticks(0, ymax, 5), v => String(v), v => fx(v, 1), 'Starting gate (1 = rail)', 'Win rate ÷ fair rate');
+    P.clip();
+    P.line([[0.5, 1], [nmax + 0.5, 1]], C.muted, 1.5, [5, 4]);
+    const fld = S7.v === 'HV' ? 12 : 14;
+    P.line(modelCurve(S7.v, 1, fld), C.fit, 2); P.line(modelCurve(S7.v, 0, fld), C.fit, 1.5, [2, 3]);
+    for (const [ser, col, off] of [[A, C.accent, -0.12], [B, C.ball, 0.12]]) for (const r of ser) { P.vbar(r.d + off, r.lo, r.hi, col); P.dot(r.d + off, r.rel, P.hover && P.hover.r === r ? 6 : 4.2, col); }
+    P.ctx.restore();
+  }, (P, x, y) => {
+    const all = [...drawSeries(S7.v, 1).map(r => ({ r, off: -0.12, s: '1,200 m or less' })), ...drawSeries(S7.v, 0).map(r => ({ r, off: 0.12, s: 'longer races' }))];
+    const k = near(P, all.map(a => [a.r.d + a.off, a.r.rel]), x, y); if (k < 0) return null;
+    const a = all[k]; return { r: a.r, html: `<b>Gate ${a.r.d}, ${a.s}</b><br>${int(a.r.n)} runners, ${int(a.r.w)} wins<br>win rate ${pct(a.r.w / a.r.n)}<br>fair rate 1/n ${pct(1 / a.r.f)}<br>ratio ${fx(a.r.rel, 2)}` };
+  });
+  function render7() {
+    press(['dHV', 'dST'], S7.v === 'HV' ? 'dHV' : 'dST');
+    const hv = S7.v === 'HV', b = RAW('draw_rel') + (hv ? RAW('draw_x_HV') : 0), fac = Math.exp(b);
+    $('dFactor').textContent = '× ' + fx(fac, 2);
+    $('dFactorHint').innerHTML = `The fitted odds of winning are multiplied by \\(e^{${fx(b, 2).replace('−', '-')}} = ${fx(fac, 2)}\\) going from the rail to the widest gate${hv ? ', the draw coefficient plus its Happy Valley interaction' : ''}. The sprint interaction is small and not significant once the course is known.`;
+    $('dCourseHint').textContent = hv ? 'A tight, turning track with a short straight.' : 'A larger track with long straights.';
+    $('drawTitle').textContent = `Win rate by gate, relative to the fair rate 1/n, ${hv ? 'Happy Valley' : 'Sha Tin'}, 1999–2012`;
+    const r2 = P2.r2.find(r => r.m === 'draw only'), full = P2.r2.find(r => r.m.startsWith('full'));
+    $('dKV').innerHTML = `<span>Draw only, test R²</span><span>${fx(r2.te, 3)}</span><span>All 23 variables, test R²</span><span>${fx(full.te, 3)}</span><span>Public payout, test R²</span><span>${fx(P2.r2.find(r => r.m === 'public odds alone').te, 3)}</span>`;
+    $('dCall').innerHTML = hv ? '<p>At Happy Valley the rail gate wins about 1.4 to 1.7 times its fair share and the widest gates about 0.6 to 0.8 times. That is a real effect, but it explains only a small part of who wins: the draw alone gives a pseudo \\(R^2\\) of about 0.005.</p>' : '<p>At Sha Tin the pattern is much flatter, and the widest gates are close to their fair share. The draw is a course-specific variable, which is why the model needs the Happy Valley interaction.</p>';
+    typeset($('dFactorHint')); typeset($('dCall'));
+    pDraw.dirty = true; schedule();
+  }
+  $('dHV').onclick = () => { S7.v = 'HV'; render7(); };
+  $('dST').onclick = () => { S7.v = 'ST'; render7(); };
+
+  // ============ 8. selection ============
+  const S8 = { li: P2.lasso.findIndex(r => r.lam === P2.lamSparse), hov: null };
+  const inBIC = n => P2.bic.includes(n);
+  const lassoActive = n => P2.lasso[S8.li].b[IDX[n]] !== 0;
+  const coefOrder = NAMES.map((n, i) => i).sort((a, b) => P2.full.b[a] - P2.full.b[b]);
+  const pCoef = makePlot('cvCoef', w => 470, { ml: 12, mr: 14, mt: 8, mb: 40 }, P => {
+    P.L.ml = Math.min(220, Math.round(P.L.W * 0.46));
+    const n = NAMES.length, xs = coefOrder.map(i => [P2.full.b[i] - 1.96 * P2.full.se[i], P2.full.b[i] + 1.96 * P2.full.se[i]]);
+    const lo = Math.min(-0.35, ...xs.map(v => v[0])), hi = Math.max(0.35, ...xs.map(v => v[1]));
+    P.dom(lo, hi, n + 0.5, 0.5);
+    P.axes(ticks(lo, hi, 5), [], v => fx(v, 1), () => '', 'Coefficient per SD (effect on log score)', '');
+    const { ctx } = P; P.clip();
+    P.line([[0, 0.5], [0, n + 0.5]], C.muted, 1.2, [4, 3]);
+    ctx.restore(); ctx.font = (P.L.W < 420 ? '10.5px' : '12px') + ' "Atkinson Hyperlegible", system-ui, sans-serif'; ctx.textBaseline = 'middle';
+    coefOrder.forEach((i, k) => {
+      const nm = NAMES[i], y = k + 1, b = P2.full.b[i], se = P2.full.se[i];
+      const col = inBIC(nm) ? C.accent : lassoActive(nm) ? C.fit : C.muted;
+      ctx.strokeStyle = col; ctx.globalAlpha = .6; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(P.px(b - 1.96 * se), P.py(y)); ctx.lineTo(P.px(b + 1.96 * se), P.py(y)); ctx.stroke(); ctx.globalAlpha = 1;
+      P.dot(b, y, S8.hov === nm ? 5.5 : 4, col);
+      ctx.fillStyle = S8.hov === nm ? C.ink : C.muted; ctx.textAlign = 'right';
+      let t = lab(nm); while (ctx.measureText(t).width > P.L.ml - 10 && t.length > 4) t = t.slice(0, -2) + '…';
+      ctx.fillText(t, P.L.ml - 8, P.py(y));
+    });
+  }, (P, x, y) => {
+    const k = Math.round((y - P.L.mt) / (P.L.H - P.L.mt - P.L.mb) * NAMES.length + 0.5) - 1;
+    if (k < 0 || k >= NAMES.length) return null;
+    const i = coefOrder[k], nm = NAMES[i]; S8.hov = nm; showCoef(nm);
+    return { html: `<b>${lab(nm)}</b><br>coef per SD ${fx(P2.full.b[i], 3)}<br>z ${fx(P2.full.b[i] / P2.full.se[i], 1)}` };
+  });
+  const lx = v => Math.log10(v);
+  const pLasso = makePlot('cvLasso', w => Math.round(Math.min(Math.max(w * 0.55, 280), 420)), { ml: 50, mr: 24, mt: 10, mb: 42 }, P => {
+    const L = P2.lasso, x0 = lx(L[0].lam), x1 = lx(L[L.length - 1].lam);
+    let lo = 0, hi = 0; L.forEach(r => r.b.forEach(v => { lo = Math.min(lo, v); hi = Math.max(hi, v); }));
+    P.dom(x0, x1, lo * 1.1, hi * 1.1);
+    P.axes(ticks(x1, x0, 5), ticks(lo, hi, 5), v => fx(v, 1), v => fx(v, 1), 'log10 λ  (penalty shrinks to the right)', 'Coefficient per SD');
+    P.clip();
+    NAMES.forEach((nm, j) => { const act = L[S8.li].b[j] !== 0, hv = S8.hov === nm; P.line(L.map(r => [lx(r.lam), r.b[j]]), hv ? C.ink : act ? C.accent : C.muted, hv ? 2.6 : act ? 1.6 : 1); });
+    P.line([[lx(L[S8.li].lam), lo * 1.1], [lx(L[S8.li].lam), hi * 1.1]], C.ball, 2, [5, 4]);
+    P.ctx.restore();
+  }, (P, x, y) => {
+    const L = P2.lasso; let best = null, bd = 14 * 14;
+    NAMES.forEach((nm, j) => L.forEach(r => { const dx = P.px(lx(r.lam)) - x, dy = P.py(r.b[j]) - y, d = dx * dx + dy * dy; if (d < bd) { bd = d; best = { nm, j, r }; } }));
+    if (!best) { S8.hov = null; return null; }
+    S8.hov = best.nm; showCoef(best.nm); pCoef.dirty = true;
+    return { html: `<b>${lab(best.nm)}</b><br>λ ${fx(best.r.lam, 4)}: coef ${fx(best.r.b[best.j], 3)}` };
+  });
+  function showCoef(nm) {
+    const i = IDX[nm], z = P2.full.b[i] / P2.full.se[i];
+    $('coefKV').innerHTML = `<span>Variable</span><span>${lab(nm)}</span><span>Coefficient per SD</span><span>${fx(P2.full.b[i], 3)}</span><span>Wald z</span><span>${fx(z, 1)}</span><span>Stepwise BIC</span><span>${inBIC(nm) ? 'kept, step ' + (P2.bic.indexOf(nm) + 1) : 'dropped'}</span><span>Lasso at this λ</span><span>${lassoActive(nm) ? 'kept' : 'zero'}</span>`;
+  }
+  function render8() {
+    const r = P2.lasso[S8.li];
+    $('lam').value = S8.li; $('lamOut').textContent = fx(r.lam, 4);
+    const best = Math.max(...P2.lasso.map(q => q.vll));
+    $('lamKV').innerHTML = `<span>Active variables</span><span>${r.k} of 23</span><span>Validation log L</span><span>${fx(r.vll, 1)}</span><span>Below the best</span><span>${fx(best - r.vll, 1)}</span>`;
+    const both = P2.bic.filter(n => r.b[IDX[n]] !== 0).length;
+    $('selCall').innerHTML = `<p>At this λ the lasso keeps ${r.k} variables, ${both} of the 12 that stepwise BIC chose. Both methods drop the change variables: body-weight change in absolute value, raw distance change, rating change and first-time gear. Where two variables carry the same information, as weight carried and rating do under handicapping, the lasso tends to keep one of them.</p>`;
+    pCoef.dirty = true; pLasso.dirty = true; schedule();
+  }
+  $('lam').oninput = e => { S8.li = +e.target.value; render8(); };
+  $('lamSparse').onclick = () => { S8.li = P2.lasso.findIndex(r => r.lam === P2.lamSparse); render8(); };
+  $('lamBest').onclick = () => { S8.li = P2.lasso.findIndex(r => r.lam === P2.lamBest); render8(); };
+  $('stepTab').querySelector('tbody').innerHTML = P2.step.map(s => `<tr><td>${s.k}</td><td style="text-align:left;font-family:var(--font-body)">${lab(s.v)}</td><td>${fx(s.bic, 0)}</td><td>${fx(s.vll, 1)}</td></tr>`).join('');
+  const r2name = { 'draw only': 'Draw only', 'full (23 vars)': 'All 23 variables', 'stepwise BIC': 'Stepwise BIC', 'lasso (sparse)': 'Lasso, sparse choice', 'public odds alone': 'Public payout alone', 'combined (stage 2)': 'Combined, stage 2' };
+  $('r2Tab').querySelector('tbody').innerHTML = P2.r2.map(r => `<tr${r.m.startsWith('public') ? ' class="hl"' : ''}><td>${r2name[r.m] || r.m}</td><td>${r.k}</td><td>${r.tr == null ? '–' : fx(r.tr, 3)}</td><td>${fx(r.va, 3)}</td><td>${fx(r.te, 3)}</td></tr>`).join('');
+
+  // ============ 9. era ============
+  const S9 = { k: 3 };
+  const E = P2.era, eraLab = s => s.replace(' to ', '–');
+  const eraShort = s => { const [x, y] = s.split(' to '); return x.slice(2) + '–' + y.slice(2); };
+  const pAlpha = makePlot('cvAlpha', sq, { ml: 50, mr: 12, mt: 10, mb: 42 }, P => {
+    const lo = Math.min(...E.map(e => e.a - 1.96 * e.ase)) - 0.05, hi = Math.max(...E.map(e => e.a + 1.96 * e.ase)) + 0.05;
+    P.dom(-0.5, E.length - 0.5, lo, hi);
+    P.axes(E.map((e, k) => k), ticks(lo, hi, 5), k => eraShort(E[k].s), v => fx(v, 1), 'Seasons', 'Fitted α');
+    P.clip(); P.line([[-0.5, 0], [E.length - 0.5, 0]], C.muted, 1.5, [5, 4]);
+    E.forEach((e, k) => { const sig = Math.abs(e.a / e.ase) > 1.96, col = sig ? C.accent : C.muted; P.vbar(k, e.a - 1.96 * e.ase, e.a + 1.96 * e.ase, col); P.dot(k, e.a, k === S9.k ? 6.5 : 4.5, col); });
+    P.ctx.restore();
+  }, (P, x, y) => { const k = near(P, E.map((e, k) => [k, e.a]), x, y, 30); if (k < 0) return null; const e = E[k]; return { html: `<b>${eraLab(e.s)}</b><br>α ${fx(e.a, 3)} (SE ${fx(e.ase, 3)})<br>z ${fx(e.a / e.ase, 1)}` }; });
+  const pEraR2 = makePlot('cvEraR2', sq, { ml: 50, mr: 12, mt: 10, mb: 42 }, P => {
+    P.dom(-0.5, E.length - 0.5, 0, 0.22);
+    P.axes(E.map((e, k) => k), ticks(0, 0.22, 5), k => eraShort(E[k].s), v => fx(v, 2), 'Seasons', 'Pseudo R²');
+    P.clip();
+    for (const [key, col] of [['f', C.ball], ['p', C.curve], ['c', C.fit]]) { P.line(E.map((e, k) => [k, e[key]]), col, 2); E.forEach((e, k) => P.dot(k, e[key], k === S9.k ? 5.5 : 3.6, col)); }
+    P.ctx.restore();
+  }, (P, x, y) => { const k = Math.round((x - P.L.ml) / (P.L.W - P.L.ml - P.L.mr) * E.length - 0.5); if (k < 0 || k >= E.length) return null; const e = E[k]; return { html: `<b>${eraLab(e.s)}</b><br>fundamentals ${fx(e.f, 3)}<br>public ${fx(e.p, 3)}<br>combined ${fx(e.c, 3)}` }; });
+  $('eraBtns').innerHTML = E.map((e, k) => `<button data-k="${k}" aria-pressed="false">${eraLab(e.s)}</button>`).join('');
+  $('eraBtns').querySelectorAll('button').forEach(b => b.onclick = () => { S9.k = +b.dataset.k; render9(); });
+  function render9() {
+    $('eraBtns').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.k === S9.k));
+    const e = E[S9.k], z = e.a / e.ase;
+    $('eraKV').innerHTML = `<span>Races in stage two</span><span>${int(e.n)}</span><span>Fitted α on fundamentals</span><span>${fx(e.a, 3)} ± ${fx(1.96 * e.ase, 3)}</span><span>z for α</span><span>${fx(z, 1)}</span><span>Fitted β on public log q</span><span>${fx(e.b, 3)} ± ${fx(1.96 * e.bse, 3)}</span><span>R² fundamentals</span><span>${fx(e.f, 3)}</span><span>R² public payout</span><span>${fx(e.p, 3)}</span><span>R² combined</span><span>${fx(e.c, 3)}</span>`;
+    $('eraCall').innerHTML = z > 1.96 ? `<p><b>An edge.</b> In ${eraLab(e.s)} the fundamentals get a significant positive weight: they carried information the payouts had not priced. These are the years when Benter's and Alan Woods's teams were building their models.</p>`
+      : e.a > 0 ? `<p><b>Positive but not significant.</b> The fundamentals get some weight in ${eraLab(e.s)}, but the interval includes zero.</p>`
+      : `<p><b>No edge.</b> In ${eraLab(e.s)} the weight on the fundamentals is zero or negative, and \\(\\hat\\beta\\) is ${e.b > 1 ? 'above' : 'near'} one. The public payouts already contain what a twelve-variable model knows. The final payouts include the syndicates' own money, so the crowd now partly is the computer models.</p>`;
+    typeset($('eraCall'));
+    pAlpha.dirty = true; pEraR2.dirty = true; schedule();
+  }
+
+  // ============ 10. honest backtest ============
+  const T = HK ? (() => {
+    const nR = HK.n.length, N = HK.f.length, st = new Int32Array(nR + 1); for (let r = 0; r < nR; r++) st[r + 1] = st[r] + HK.n[r];
+    const f = new Float64Array(N), O = new Float64Array(N), lq = new Float64Array(N), y = new Uint8Array(N), take = new Float64Array(nR);
+    for (let r = 0; r < nR; r++) { let s = 0; for (let i = st[r]; i < st[r + 1]; i++) { f[i] = HK.f[i] / 100; O[i] = HK.o[i] / 10; s += 1 / O[i]; } take[r] = 1 - 1 / s; for (let i = st[r]; i < st[r + 1]; i++) lq[i] = Math.log((1 / O[i]) / s); y[st[r] + HK.w[r]] = 1; }
+    let l0 = 0; for (let r = 0; r < nR; r++) l0 -= Math.log(HK.n[r]);
+    const meanTake = take.reduce((a, b) => a + b, 0) / nR;
+    return { nR, N, st, f, O, lq, y, take, l0, meanTake };
+  })() : null;
+  const S10 = { a: -0.029, b: 1.063, take: null, thr: 0, label: 'Fitted on 2011–12' };
+  const PRE = { wVal: [P2.stage2.alpha, P2.stage2.beta, 'Fitted on 2011–12'], wEra: [E[3].a, E[3].b, 'Benter era, 1998–2003'], wMkt: [0, 1, 'Market only'] };
+  const c = T ? new Float64Array(T.N) : null;
+  function combine(a, b) { let ll = 0; for (let r = 0; r < T.nR; r++) { let mx = -Infinity; const lo = T.st[r], hi = T.st[r + 1]; for (let i = lo; i < hi; i++) { c[i] = a * T.f[i] + b * T.lq[i]; if (c[i] > mx) mx = c[i]; } let s = 0; for (let i = lo; i < hi; i++) { c[i] = Math.exp(c[i] - mx); s += c[i]; } for (let i = lo; i < hi; i++) { c[i] /= s; if (T.y[i]) ll += Math.log(c[i]); } } return 1 - ll / T.l0; }
+  function bets(take, thr, curve) { // take = null for the actual payouts
+    let n = 0, hit = 0, prof = 0; const cum = curve ? [] : null;
+    for (let r = 0; r < T.nR; r++) {
+      const sc = take == null ? 1 : (1 - take) / (1 - T.take[r]);
+      for (let i = T.st[r]; i < T.st[r + 1]; i++) { const o = T.O[i] * sc; if (c[i] * o - 1 > thr) { n++; if (T.y[i]) { hit++; prof += o - 1; } else prof -= 1; } }
+      if (curve) cum.push(prof);
+    }
+    return { n, hit, prof, roi: n ? prof / n : NaN, cum };
+  }
+  function everyRunner(take) { let p = 0; for (let r = 0; r < T.nR; r++) { const sc = take == null ? 1 : (1 - take) / (1 - T.take[r]); for (let i = T.st[r]; i < T.st[r + 1]; i++) p += T.y[i] ? T.O[i] * sc - 1 : -1; } return p / T.N; }
+  function fitTest() { // Newton-Raphson for (alpha, beta) on the test seasons themselves
+    let a = 0, b = 1;
+    for (let it = 0; it < 30; it++) {
+      combine(a, b); let g0 = 0, g1 = 0, h00 = 0, h01 = 0, h11 = 0;
+      for (let r = 0; r < T.nR; r++) { let mf = 0, mq = 0, sff = 0, sfq = 0, sqq = 0; for (let i = T.st[r]; i < T.st[r + 1]; i++) { const p = c[i]; mf += p * T.f[i]; mq += p * T.lq[i]; sff += p * T.f[i] * T.f[i]; sfq += p * T.f[i] * T.lq[i]; sqq += p * T.lq[i] * T.lq[i]; if (T.y[i]) { g0 += T.f[i]; g1 += T.lq[i]; } } g0 -= mf; g1 -= mq; h00 += sff - mf * mf; h01 += sfq - mf * mq; h11 += sqq - mq * mq; }
+      const det = h00 * h11 - h01 * h01, da = (h11 * g0 - h01 * g1) / det, db = (h00 * g1 - h01 * g0) / det; a += da; b += db; if (Math.abs(da) + Math.abs(db) < 1e-9) break;
+    }
+    return [a, b];
+  }
+  let cache = null;
+  const takeGrid = []; for (let t = 0; t <= 0.19 + 1e-9; t += 0.01) takeGrid.push(+t.toFixed(2));
+  const pTake = makePlot('cvTake', sq, { ml: 54, mr: 12, mt: 10, mb: 42 }, P => {
+    if (!cache) return;
+    const pts = cache.sweep.filter(s => s.n >= 20), base = cache.base;
+    const ys = [...pts.map(s => s.roi), ...base.map(s => s[1]), 0.1, -0.3];
+    const lo = Math.min(...ys) - 0.02, hi = Math.max(...ys) + 0.02;
+    P.dom(0, 0.2, lo, hi);
+    P.axes(ticks(0, 0.2, 5), ticks(lo, hi, 5), v => Math.round(v * 100) + '%', v => pct(v, 0), 'Track take used for the payouts', 'Return on stakes');
+    P.clip(); P.line([[0, 0], [0.2, 0]], C.muted, 1.5, [5, 4]);
+    const tA = T.meanTake; P.line([[tA, lo], [tA, hi]], C.line, 1, [2, 3]);
+    P.line(base.map(s => [s[0], s[1]]), C.curve, 1.2); base.forEach(s => P.dot(s[0], s[1], 3, C.curve));
+    if (pts.length) { P.line(pts.map(s => [s.t, s.roi]), C.accent, 1.6); pts.forEach(s => P.dot(s.t, s.roi, 4, C.accent)); }
+    P.ctx.restore();
+    P.ctx.font = '11px "JetBrains Mono", monospace'; P.ctx.fillStyle = C.muted; P.ctx.textAlign = 'left'; P.ctx.textBaseline = 'top'; P.ctx.fillText('actual ' + pct(tA, 1), Math.min(P.px(tA) - 70, P.L.W - P.L.mr - 90), P.L.mt + 4);
+  }, (P, x, y) => { if (!cache) return null; const pts = cache.sweep.filter(s => s.n >= 20); const k = near(P, pts.map(s => [s.t, s.roi]), x, y); if (k < 0) return null; const s = pts[k]; return { html: `<b>Take ${Math.round(s.t * 100)}%</b><br>${int(s.n)} bets<br>ROI ${pct(s.roi)}` }; });
+  const pCum = makePlot('cvCum', sq, { ml: 54, mr: 12, mt: 10, mb: 42 }, P => {
+    if (!cache || !cache.cur.n) { P.dom(0, 1, -1, 1); P.axes([], [0], () => '', v => fx(v, 0), 'Race in the test seasons', 'Profit'); P.ctx.fillStyle = C.muted; P.ctx.font = '13px "Atkinson Hyperlegible", system-ui'; P.ctx.textAlign = 'center'; P.ctx.fillText('No bets at these settings', (P.L.ml + P.L.W - P.L.mr) / 2, (P.L.mt + P.L.H - P.L.mb) / 2); return; }
+    const cum = cache.cur.cum, lo = Math.min(0, ...cum), hi = Math.max(1, ...cum);
+    P.dom(0, cum.length, lo - (hi - lo) * 0.05, hi + (hi - lo) * 0.05);
+    P.axes(ticks(0, cum.length, 5), ticks(lo, hi, 5), v => int(v), v => fx(v, 0), 'Race in the test seasons', 'Profit (units)');
+    P.clip(); P.line([[0, 0], [cum.length, 0]], C.muted, 1.2, [5, 4]);
+    const step = Math.max(1, Math.floor(cum.length / 800)), pts = []; for (let k = 0; k < cum.length; k += step) pts.push([k, cum[k]]); pts.push([cum.length - 1, cum[cum.length - 1]]);
+    P.line(pts, C.accent, 1.8); P.ctx.restore();
+  });
+  function render10(full) {
+    if (!T) { $('hkCall').innerHTML = '<p class="err">The test-season data file (benter-hk-data.js) did not load. It must sit next to this page.</p>'; return; }
+    $('hkA').value = S10.a; $('hkB').value = S10.b; $('hkAOut').textContent = fx(S10.a, 2); $('hkBOut').textContent = fx(S10.b, 2);
+    const tk = S10.take; $('hkTOut').textContent = tk == null ? 'Actual (' + pct(T.meanTake, 1) + ')' : Math.round(tk * 100) + '%';
+    $('hkEOut').textContent = Math.round(S10.thr * 100) + '%';
+    const R2 = combine(S10.a, S10.b);
+    const cur = bets(tk, S10.thr, true);
+    if (full !== false) cache = { R2, cur, sweep: takeGrid.map(t => ({ t, ...bets(t, S10.thr, false) })), base: takeGrid.map(t => [t, everyRunner(t)]) }; else { cache.R2 = R2; cache.cur = cur; }
+    const be = cache.sweep.filter(s => s.n >= 20 && s.roi >= 0).map(s => s.t);
+    $('hkKV').innerHTML = `<span>Test R², combined</span><span>${fx(R2, 4)}</span><span>Test R², payout alone</span><span>${fx(P2.r2.find(r => r.m === 'public odds alone').te, 4)}</span><span>Bets</span><span>${int(cur.n)}</span><span>Profit, units</span><span>${fx(cur.prof, 1)}</span><span>ROI</span><span>${cur.n ? pct(cur.roi) : '–'}</span><span>Every runner, ROI</span><span>${pct(everyRunner(tk))}</span><span>Break-even take</span><span>${be.length ? 'up to ' + Math.round(Math.max(...be) * 100) + '%' : 'none from 0% to 19%'}</span>`;
+    const rows = [];
+    for (const [id, [a, b, nm]] of Object.entries(PRE)) { const r2 = combine(a, b), x = bets(null, S10.thr, false); rows.push(`<tr${nm === S10.label ? ' class="hl"' : ''}><td>${nm}</td><td>${fx(a, 3)}</td><td>${fx(b, 3)}</td><td>${fx(r2, 4)}</td><td>${int(x.n)}</td><td>${x.n ? pct(x.hit / x.n) : '–'}</td><td>${fx(x.prof, 1)}</td><td>${x.n ? pct(x.roi) : '–'}</td></tr>`); }
+    combine(S10.a, S10.b);
+    $('hkTab').querySelector('tbody').innerHTML = rows.join('') + `<tr><td>Your α, β at the actual payouts</td><td>${fx(S10.a, 3)}</td><td>${fx(S10.b, 3)}</td><td>${fx(R2, 4)}</td><td>${int(bets(null, S10.thr, false).n)}</td><td>–</td><td>–</td><td>${pct(bets(null, S10.thr, false).roi)}</td></tr>`;
+    let msg;
+    if (!cur.n) msg = `<p><b>No bets.</b> With \\(\\alpha = ${fx(S10.a, 2).replace('−', '-')}\\) and \\(\\beta = ${fx(S10.b, 2)}\\) no runner's combined probability is high enough to beat the payout${tk == null ? ' after the track’s take' : ''}. Lower the take to see how much of the take the model could recover.</p>`;
+    else if (cur.n < 30) msg = `<p><b>Only ${int(cur.n)} bets</b> (${pct(cur.roi)} per unit). That is far too few to tell skill from luck: one longshot winner can swing the return by tens of percentage points.</p>`;
+    else if (cur.roi < 0) msg = `<p><b>${int(cur.n)} bets, ${pct(cur.roi)} per unit staked.</b> ${S10.a > 0.1 ? 'Giving the fundamentals the weight they earned in the 1990s finds many “edges”, and they lose: the model is now wrong where it disagrees with the market.' : 'The model bets, but its edges are not real at these payouts.'}</p>`;
+    else msg = `<p><b>${int(cur.n)} bets, ${pct(cur.roi)} per unit staked.</b> ${tk != null && tk < T.meanTake - 0.02 ? 'Only because the take is set below what the track keeps. With \\(\\beta &gt; 1\\) the model corrects the favourite–longshot bias, which is real but smaller than the take.' : 'Check the number of bets before believing the return.'}</p>`;
+    $('hkCall').innerHTML = msg; typeset($('hkCall'));
+    pTake.dirty = true; pCum.dirty = true; schedule();
+  }
+  let pend = 0; const soon = full => { if (pend) return; pend = 1; requestAnimationFrame(() => { pend = 0; render10(full); }); };
+  const load = (id) => { const [a, b, nm] = PRE[id]; S10.a = +a.toFixed(3); S10.b = +b.toFixed(3); S10.label = nm; ['wVal', 'wEra', 'wMkt', 'wFit'].forEach(k => $(k).classList.toggle('primary', k === id)); render10(); };
+  ['wVal', 'wEra', 'wMkt'].forEach(id => $(id).onclick = () => load(id));
+  $('wFit').onclick = () => { const [a, b] = fitTest(); PRE.wFit = [a, b, 'Fit on 2013–17 itself (in sample)']; load('wFit'); };
+  $('hkA').oninput = e => { S10.a = +e.target.value; S10.label = ''; ['wVal', 'wEra', 'wMkt', 'wFit'].forEach(k => $(k).classList.remove('primary')); soon(); };
+  $('hkB').oninput = e => { S10.b = +e.target.value; S10.label = ''; ['wVal', 'wEra', 'wMkt', 'wFit'].forEach(k => $(k).classList.remove('primary')); soon(); };
+  $('hkT').oninput = e => { const v = +e.target.value; S10.take = v >= 20 ? null : v / 100; soon(false); };
+  $('hkE').oninput = e => { S10.thr = +e.target.value; soon(); };
+
+  // ---------- MathJax for text written by this script ----------
+  function typeset(el) { if (window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise([el]).catch(() => {}); }
+
+  function recolor() { readColors(); plots.forEach(p => p.dirty = true); schedule(); }
+  new MutationObserver(recolor).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class', 'style'] });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', recolor);
+
+  render7(); render8(); showCoef('jockey_logit'); render9();
+  setTimeout(() => { render10(); window.__benter2 = { T, S10, cache }; }, 60);
+})();
+</script>
+
+</body></html>

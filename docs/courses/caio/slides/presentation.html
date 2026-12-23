@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.8.27">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>How Neural Networks Work: From T9 to ChatGPT – Vadim Sokolov</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="../../../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../../../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../../../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../../../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../../../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../../../site_libs/quarto-html/axe/axe-check.js" type="module"></script>
+<script src="../../../site_libs/quarto-html/popper.min.js"></script>
+<script src="../../../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../../../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../../../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../../../site_libs/quarto-html/quarto-syntax-highlighting-ed96de9b727972fe78a7b5d16c58bf87.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../../../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../../../site_libs/bootstrap/bootstrap-deba2abae6d658f39eb5ce25f51148e5.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="../../../styles.css">
+</head>
+
+<body class="nav-fixed quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
+      <div class="navbar-container container-fluid">
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="../../../index.html"> 
+<span class="menu-text">home</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../../../cv.html"> 
+<span class="menu-text">cv</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../../../research.html"> 
+<span class="menu-text">research</span></a>
+  </li>  
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-teaching" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">teaching</span>
+    </a>
+    <ul class="dropdown-menu" aria-labelledby="nav-menu-teaching">    
+        <li>
+    <a class="dropdown-item" href="../../../courses/600.html">
+ <span class="dropdown-text">AI Foundations (MS)</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../../../courses/468.html">
+ <span class="dropdown-text">Predictive Analytics (UG)</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../../../courses/568.html">
+ <span class="dropdown-text">Predictive Analytics (MS)</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../../../courses/664.html">
+ <span class="dropdown-text">Bayes (MS)</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../../../courses/610.html">
+ <span class="dropdown-text">Deep Learning (MS)</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../../../courses/750.html">
+ <span class="dropdown-text">Bayesian Learning (PhD)</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../../../courses/41000/41000.html">
+ <span class="dropdown-text">Statistics (MBA)</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../../../courses/caio/topic-overview-caio.html">
+ <span class="dropdown-text">Foundations of ML for Business Leaders (CAIO)</span></a>
+  </li>  
+    </ul>
+  </li>
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+</div>
+      </div> <!-- /container-fluid -->
+    </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+    <div class="quarto-alternate-formats"><h2>Other Formats</h2><ul><li><a href="presentation.html"><i class="bi bi-file-slides"></i>RevealJS</a></li></ul></div></div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">How Neural Networks Work: From T9 to ChatGPT</h1>
+<p class="subtitle lead">A Deep Dive into Language Models</p>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<section id="introduction-the-scary-truth" class="level2">
+<h2 class="anchored" data-anchor-id="introduction-the-scary-truth">Introduction: The Scary Truth</h2>
+<blockquote class="blockquote">
+<p>“ChatGPT is just T9 from your phone on steroids.”</p>
+</blockquote>
+<ul>
+<li><strong>The Core Concept</strong>: Large Language Models (LLMs) are essentially advanced “next-word predictors”.</li>
+<li><strong>Evolution</strong>:
+<ul>
+<li><strong>Nokia 3310 (Late 90s)</strong>: Helped finish the <em>current</em> word.</li>
+<li><strong>Early Smartphones (2010s)</strong>: Suggested the <em>next</em> word, punctuation, and context.</li>
+<li><strong>ChatGPT</strong>: The same principle significantly scaled up.</li>
+</ul></li>
+</ul>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="t9_visual.png" class="img-fluid quarto-figure quarto-figure-center figure-img"></p>
+</figure>
+</div>
+<hr>
+</section>
+<section id="the-probability-game-predicting-the-next-token" class="level2">
+<h2 class="anchored" data-anchor-id="the-probability-game-predicting-the-next-token">The Probability Game: Predicting the Next Token</h2>
+<p>Models don’t “know” things; they operate on <strong>probabilities</strong>.</p>
+<section id="example-i-am-going-to-the" class="level3">
+<h3 class="anchored" data-anchor-id="example-i-am-going-to-the">Example: “I am going to the…”</h3>
+<ul>
+<li><strong>High Probability</strong>: “Bank”, “Pharmacy”, “Store”.</li>
+<li><strong>Low Probability</strong>: “Capybara”.</li>
+</ul>
+<blockquote class="blockquote">
+<p>If your phone suggested: <em>“No, sorry, I’m already going to the… Capybara”</em>, you’d be confused. We expect <strong>reasonable</strong> continuations based on vast training data.</p>
+</blockquote>
+<hr>
+</section>
+</section>
+<section id="how-it-works-the-math-behind-the-magic" class="level2">
+<h2 class="anchored" data-anchor-id="how-it-works-the-math-behind-the-magic">How It Works: The Math Behind the Magic</h2>
+<p>At its heart, this is about finding <strong>dependencies</strong> in data.</p>
+<section id="analogy-height-vs.-weight" class="level3">
+<h3 class="anchored" data-anchor-id="analogy-height-vs.-weight">Analogy: Height vs.&nbsp;Weight</h3>
+<p>To predict a man’s weight based on height: 1. Gather data (thousands of men). 2. Plot it. 3. Find the “line of best fit” (Linear Regression: <span class="math inline">\(y = kx + b\)</span>).</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="linear_regression.png" class="img-fluid quarto-figure quarto-figure-center figure-img"></p>
+</figure>
+</div>
+<hr>
+</section>
+</section>
+<section id="from-simple-equations-to-neural-nets" class="level2">
+<h2 class="anchored" data-anchor-id="from-simple-equations-to-neural-nets">From Simple Equations to Neural Nets</h2>
+<ul>
+<li>In the height/weight example, we find coefficients (<span class="math inline">\(k\)</span> and <span class="math inline">\(b\)</span>).</li>
+<li><strong>Neural Networks</strong> are massive sets of these equations.</li>
+<li><strong>Inputs (<span class="math inline">\(X\)</span>)</strong>: The context (words usually converted to numbers/vectors).</li>
+<li><strong>Output (<span class="math inline">\(Y\)</span>)</strong>: The next word’s probability distribution.</li>
+<li><strong>Training</strong>: Finding the perfect “coefficients” (parameters) to minimize error in prediction.</li>
+</ul>
+<blockquote class="blockquote">
+<p><strong>LLM (Large Language Model)</strong> = A model with <em>billions</em> of these parameters (coefficients).</p>
+</blockquote>
+<hr>
+</section>
+<section id="autoregressive-generation" class="level2">
+<h2 class="anchored" data-anchor-id="autoregressive-generation">Autoregressive Generation</h2>
+<p>Why can ChatGPT write whole essays if it only predicts <em>one</em> word?</p>
+<ol type="1">
+<li>Model reads input: <em>“The cat sat on”</em></li>
+<li>Predicts next word: <em>“the”</em></li>
+<li>Feeds <em>“The cat sat on the”</em> back into itself.</li>
+<li>Predicts next word: <em>“mat”</em></li>
+<li>Repeats…</li>
+</ol>
+<p>It builds the text <strong>word by word</strong>.</p>
+<hr>
+</section>
+<section id="creativity-temperature" class="level2">
+<h2 class="anchored" data-anchor-id="creativity-temperature">Creativity &amp; “Temperature”</h2>
+<p>Why doesn’t it always say the same thing?</p>
+<section id="example-the-44th-us-president-is-barack" class="level3">
+<h3 class="anchored" data-anchor-id="example-the-44th-us-president-is-barack">Example: “The 44th US President is Barack…”</h3>
+<ul>
+<li><strong>Common expectation</strong>: “Obama” (Probability ~90%).</li>
+<li><strong>Fact</strong>: His full name is Barack <strong>Hussein</strong> Obama.</li>
+<li><strong>Model Output</strong>: Might pick “Hussein” (10% chance).</li>
+</ul>
+<p>The model “rolls the dice” (weighted by probability). - <strong>Zero Variation</strong>: Boring, repetitive loops. - <strong>Some Variation</strong>: Creative, human-like responses.</p>
+<hr>
+</section>
+</section>
+<section id="gpt-1-the-transformer-revolution" class="level2">
+<h2 class="anchored" data-anchor-id="gpt-1-the-transformer-revolution">2018: GPT-1 &amp; The Transformer Revolution</h2>
+<ul>
+<li><strong>Pre-2017</strong>: Old Neural Networks (RNNs) read text sequentially.
+<ul>
+<li><em>Problem</em>: Forgot the beginning of a sentence by the time they reached the end (like humans before coffee).</li>
+</ul></li>
+<li><strong>2017</strong>: <strong>Transformer Architecture</strong> (Google).
+<ul>
+<li>“Attention Mechanism”: Looks at the <em>entire</em> text at once.</li>
+<li>Massive scalability and parallelization.</li>
+</ul></li>
+</ul>
+<section id="example-context-understanding" class="level3">
+<h3 class="anchored" data-anchor-id="example-context-understanding">Example: Context Understanding</h3>
+<blockquote class="blockquote">
+<p>“Sasha walked on the highway and sucked…” - <strong>Old T9</strong>: Might suggest inappropriate completions. - <strong>Transformer</strong>: Knows the proverb “…sucked a dry bread ring (sushku)”.</p>
+</blockquote>
+<hr>
+</section>
+</section>
+<section id="gpt-2---quantity-turns-into-quality" class="level2">
+<h2 class="anchored" data-anchor-id="gpt-2---quantity-turns-into-quality">2019: GPT-2 - Quantity Turns into Quality</h2>
+<p>OpenAI scaled up MASSIVELY.</p>
+<ul>
+<li><strong>Data</strong>: ~40GB of text (8 million Reddit links with 3+ upvotes).
+<ul>
+<li>Comparison: All of Shakespeare is only <strong>5 MB</strong>.</li>
+<li>To read 40GB, a human would need <strong>40 years</strong> of non-stop reading.</li>
+</ul></li>
+<li><strong>Parameters</strong>: 1.5 Billion.</li>
+</ul>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="data_size_comparison.png" class="img-fluid quarto-figure quarto-figure-center figure-img"></p>
+</figure>
+</div>
+<hr>
+</section>
+<section id="gpt-2s-emergent-capabilities" class="level2">
+<h2 class="anchored" data-anchor-id="gpt-2s-emergent-capabilities">GPT-2’s Emergent Capabilities</h2>
+<p>They didn’t teach it <em>how</em> to write essays, just to predict the next word. Yet, it learned to write coherent essays (e.g., about Climate Change).</p>
+<section id="the-fish-disambiguation-task" class="level3">
+<h3 class="anchored" data-anchor-id="the-fish-disambiguation-task">The “Fish” Disambiguation Task</h3>
+<ol type="1">
+<li><em>“The fish ate the bait. It was <strong>tasty</strong>.”</em> (What was tasty? The bait.)</li>
+<li><em>“The fish ate the bait. It was <strong>hungry</strong>.”</em> (Who was hungry? The fish.)</li>
+</ol>
+<p>Humans: 95% accuracy. Small models: 50% (Random guess). <strong>GPT-2</strong>: <strong>70% accuracy</strong> (Self-taught world model).</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="fish_ambiguity.png" class="img-fluid quarto-figure quarto-figure-center figure-img"></p>
+</figure>
+</div>
+<hr>
+</section>
+</section>
+<section id="gpt-3---the-incredible-hulk" class="level2">
+<h2 class="anchored" data-anchor-id="gpt-3---the-incredible-hulk">2020: GPT-3 - The Incredible Hulk</h2>
+<ul>
+<li><strong>Parameters</strong>: 175 Billion (100x larger than GPT-2).</li>
+<li><strong>Model Size</strong>: 700GB.</li>
+<li><strong>Training Data</strong>: 420GB (Wikipedia, Books, Internet).</li>
+</ul>
+<blockquote class="blockquote">
+<p><strong>Paradox</strong>: The model file (700GB) is larger than the source text (420GB). It “interpolates” and generalizes information.</p>
+</blockquote>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="gpt3_parameters.png" class="img-fluid quarto-figure quarto-figure-center figure-img"></p>
+</figure>
+</div>
+<hr>
+</section>
+<section id="emergent-abilities-math-translation" class="level2">
+<h2 class="anchored" data-anchor-id="emergent-abilities-math-translation">Emergent Abilities: Math &amp; Translation</h2>
+<p>Without specific training, GPT-3 learned: - <strong>Translation</strong>: French/German to English. - <strong>Arithmetic</strong>: Adding/Multiplying large numbers.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="math_capabilities.png" class="img-fluid quarto-figure quarto-figure-center figure-img"></p>
+</figure>
+</div>
+<p>This is the “Transition of Quantity to Quality”.</p>
+<hr>
+</section>
+<section id="the-tree-of-competence" class="level2">
+<h2 class="anchored" data-anchor-id="the-tree-of-competence">The Tree of Competence</h2>
+<p>As parameters increase, abilities “unlock” non-linearly.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="tree_of_competence.png" class="img-fluid quarto-figure quarto-figure-center figure-img"></p>
+</figure>
+</div>
+<ul>
+<li>10B Params: Can’t do math.</li>
+<li>100B Params: Suddenly solves math problems.</li>
+</ul>
+<hr>
+</section>
+<section id="prompt-engineering-whispering-to-the-model" class="level2">
+<h2 class="anchored" data-anchor-id="prompt-engineering-whispering-to-the-model">Prompt Engineering: “Whispering” to the Model</h2>
+<p>How you ask matters.</p>
+<section id="example-math-problems" class="level3">
+<h3 class="anchored" data-anchor-id="example-math-problems">Example: Math Problems</h3>
+<ul>
+<li><strong>Standard Prompt</strong>: “Solve this.” -&gt; Often wrong.</li>
+<li><strong>Magic Phrase</strong>: <em>“Let’s think step by step.”</em></li>
+<li><strong>Result</strong>: Accuracy skyrockets. The model mimics the reasoning process of a student.</li>
+</ul>
+<p>New job market: <strong>Prompt Engineers</strong> (talking to the model in its own language).</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="chain_of_thought.png" class="img-fluid quarto-figure quarto-figure-center figure-img"></p>
+</figure>
+</div>
+<hr>
+</section>
+</section>
+<section id="jan-2022-instructgpt-gpt-3.5---alignment" class="level2">
+<h2 class="anchored" data-anchor-id="jan-2022-instructgpt-gpt-3.5---alignment">Jan 2022: InstructGPT (GPT-3.5) - Alignment</h2>
+<p><strong>Problem</strong>: Raw GPT-3 is smart but “unhinged” or too literal. - User: <em>“Throw away the trash.”</em> - Model (Literal): Doesn’t know <em>where</em>. Might throw it out the window?</p>
+<p><strong>Solution</strong>: <strong>RLHF (Reinforcement Learning from Human Feedback)</strong>. - “Training the model like a child”: Good answer = Reward. Bad answer = Punishment. - Humans ranked model outputs. - Model learned to maximize “Human Preference”.</p>
+<hr>
+</section>
+<section id="nov-2022-chatgpt---the-ui-revolution" class="level2">
+<h2 class="anchored" data-anchor-id="nov-2022-chatgpt---the-ui-revolution">Nov 2022: ChatGPT - The UI Revolution</h2>
+<p>Technically, ChatGPT wasn’t a massive leap from InstructGPT. <strong>Why the Hype?</strong> 1. <strong>Accessibility</strong>: A simple chat interface (vs.&nbsp;API for nerds). 2. <strong>Viral Growth</strong>: 1 Million users in 5 days. 100 Million in 2 months.</p>
+<blockquote class="blockquote">
+<p>It wasn’t just the <em>brain</em> (Model); it was the <em>body</em> (Product).</p>
+</blockquote>
+<hr>
+</section>
+<section id="conclusion" class="level2">
+<h2 class="anchored" data-anchor-id="conclusion">Conclusion</h2>
+<ul>
+<li><strong>Evolution</strong>: From simple T9 prediction to World-Modeling Transformers.</li>
+<li><strong>Scale is Key</strong>: More data + more parameters = Emergent Intelligence.</li>
+<li><strong>Alignment</strong>: Making the model safe and helpful for humans (RLHF).</li>
+</ul>
+<p><strong>Next Time</strong>: - GPT-4 capabilities. - Does it <em>actually</em> think? - AI Safety and existential threats.</p>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>
