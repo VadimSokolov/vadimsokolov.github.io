@@ -2,6 +2,14 @@
 
 Books by Vadim Sokolov and coauthors. Each book is free to read as a PDF, and its source and code are on GitHub.
 
+## [Bayesian Clinical Trials](https://vsokolov.org/books/bayesian_clinical_trials/)
+
+[![Bayesian Clinical Trials](https://vsokolov.org/books/bayesian_clinical_trials/cover.jpg)](https://vsokolov.org/books/bayesian_clinical_trials/) Alexandra Sokolova, Vadim Sokolov and Nicholas G. Polson. 2026. Edition 1.
+
+Bayesian clinical trials built up from the traditional trial and tied to regulation: calibration, monitoring, safety, borrowing, adaptive designs, and reanalyses of landmark trials, with an R package and an online lab.
+
+[![PDF](https://vsokolov.org/books/icon-pdf.svg)](https://github.com/VadimSokolov/bayesian_clinical_trials/releases/download/v1.4.0/bayesian_clinical_trials.pdf "PDF") [![Online edition](https://vsokolov.org/books/icon-web.svg)](https://vsokolov.org/bayesian_clinical_trials/ "Online edition") [![Source on GitHub](https://vsokolov.org/books/icon-github.svg)](https://github.com/VadimSokolov/bayesian_clinical_trials "Source on GitHub") [![DOI 10.5281/zenodo.25643988](https://zenodo.org/badge/DOI/10.5281/zenodo.25643988.svg)](https://doi.org/10.5281/zenodo.25643988)
+
 ## [Linnik and Goldbach](https://vsokolov.org/books/linnik_goldbach/) <small>Zeros, Powers of Two and the Thorin Programme</small>
 
 [![Linnik and Goldbach: Zeros, Powers of Two and the Thorin Programme](https://vsokolov.org/books/linnik_goldbach/cover.jpg)](https://vsokolov.org/books/linnik_goldbach/) Nicholas G. Polson and Vadim Sokolov. 2026. Edition 1.
@@ -49,14 +57,6 @@ A Bayesian account of artificial general intelligence: the ideal general agent i
 How game theory went from von Neumann's model of bluffing to programs that beat poker professionals, and what a player can take from it: the arithmetic, the game theory, the machines, practical strategy, and the authors' own push or fold and river solver computations.
 
 [![PDF](https://vsokolov.org/books/icon-pdf.svg)](https://github.com/VadimSokolov/gto_book/releases/download/v1.0.0/gto_book.pdf "PDF") [![Source on GitHub](https://vsokolov.org/books/icon-github.svg)](https://github.com/VadimSokolov/gto_book "Source on GitHub") [![DOI 10.5281/zenodo.24691994](https://zenodo.org/badge/DOI/10.5281/zenodo.24691994.svg)](https://doi.org/10.5281/zenodo.24691994)
-
-## [Bayesian Clinical Trials](https://vsokolov.org/books/bayesian_clinical_trials/)
-
-[![Bayesian Clinical Trials](https://vsokolov.org/books/bayesian_clinical_trials/cover.jpg)](https://vsokolov.org/books/bayesian_clinical_trials/) Alexandra Sokolova, Vadim Sokolov and Nicholas G. Polson. 2026. Edition 1.
-
-Bayesian clinical trials built up from the traditional trial and tied to regulation: calibration, monitoring, safety, borrowing, adaptive designs, and reanalyses of landmark trials, with an R package and an online lab.
-
-[![PDF](https://vsokolov.org/books/icon-pdf.svg)](https://github.com/VadimSokolov/bayesian_clinical_trials/releases/download/v1.3.1/bayesian_clinical_trials.pdf "PDF") [![Online edition](https://vsokolov.org/books/icon-web.svg)](https://vsokolov.org/bayesian_clinical_trials/ "Online edition") [![Source on GitHub](https://vsokolov.org/books/icon-github.svg)](https://github.com/VadimSokolov/bayesian_clinical_trials "Source on GitHub") [![DOI 10.5281/zenodo.24564479](https://zenodo.org/badge/DOI/10.5281/zenodo.24564479.svg)](https://doi.org/10.5281/zenodo.24564479)
 
 ## [Bayesian Personalized Medicine](https://vsokolov.org/books/bayesian_personalized_medicine/) <small>Utility, Value and Decision</small>
 
