@@ -8,7 +8,7 @@ Books by Vadim Sokolov and coauthors. Each book is free to read as a PDF, and it
 
 Bayesian clinical trials built up from the traditional trial and tied to regulation: calibration, monitoring, safety, borrowing, adaptive designs, and reanalyses of landmark trials, with an R package and an online lab.
 
-[![PDF](https://vsokolov.org/books/icon-pdf.svg)](https://github.com/VadimSokolov/bayesian_clinical_trials/releases/download/v1.4.1/bayesian_clinical_trials.pdf "PDF") [![Online edition](https://vsokolov.org/books/icon-web.svg)](https://vsokolov.org/bayesian_clinical_trials/ "Online edition") [![Source on GitHub](https://vsokolov.org/books/icon-github.svg)](https://github.com/VadimSokolov/bayesian_clinical_trials "Source on GitHub") [![DOI 10.5281/zenodo.25658693](https://zenodo.org/badge/DOI/10.5281/zenodo.25658693.svg)](https://doi.org/10.5281/zenodo.25658693)
+[![PDF](https://vsokolov.org/books/icon-pdf.svg)](https://github.com/VadimSokolov/bayesian_clinical_trials/releases/download/v1.4.1/bayesian_clinical_trials.pdf "PDF") [![Online edition](https://vsokolov.org/books/icon-web.svg)](https://vsokolov.org/bayesian_clinical_trials/ "Online edition") [![Source on GitHub](https://vsokolov.org/books/icon-github.svg)](https://github.com/VadimSokolov/bayesian_clinical_trials "Source on GitHub") [![DOI 10.5281/zenodo.25658693](https://zenodo.org/badge/DOI/10.5281/zenodo.25658693.svg)](https://doi.org/10.5281/zenodo.25658693) [![Paperback, available at Amazon](https://vsokolov.org/books/available-at-amazon.png)](https://www.amazon.com/dp/B0HXTXXCCB "Paperback on Amazon")
 
 ## [Linnik and Goldbach](https://vsokolov.org/books/linnik_goldbach/) <small>Zeros, Powers of Two and the Thorin Programme</small>
 
