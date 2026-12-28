@@ -24,7 +24,7 @@ Clinical trials as science and as regulated operations: design and statistics, t
 
 A monograph that reads the old rules of speculation as optimal decisions under Bayesian learning, from Kelly betting and universal portfolios through indexing as survey sampling to covered calls, pin risk, gamma squeezes and perpetual futures.
 
-[![PDF](https://vsokolov.org/books/icon-pdf.svg)](https://github.com/VadimSokolov/bayesian_trading/releases/download/v1.0.0/bayesian_trading.pdf "PDF") [![Source on GitHub](https://vsokolov.org/books/icon-github.svg)](https://github.com/VadimSokolov/bayesian_trading "Source on GitHub") [![DOI 10.5281/zenodo.25704714](https://zenodo.org/badge/DOI/10.5281/zenodo.25704714.svg)](https://doi.org/10.5281/zenodo.25704714)
+[![PDF](https://vsokolov.org/books/icon-pdf.svg)](https://github.com/VadimSokolov/bayesian_trading/releases/download/v1.0.0/bayesian_trading.pdf "PDF") [![Source on GitHub](https://vsokolov.org/books/icon-github.svg)](https://github.com/VadimSokolov/bayesian_trading "Source on GitHub") [![DOI 10.5281/zenodo.25704714](https://zenodo.org/badge/DOI/10.5281/zenodo.25704714.svg)](https://doi.org/10.5281/zenodo.25704714) [![Paperback, available at Amazon](https://vsokolov.org/books/available-at-amazon.png)](https://www.amazon.com/dp/B0HY2JZ57W "Paperback on Amazon")
 
 ## [Bayesian Clinical Trials](https://vsokolov.org/books/bayesian_clinical_trials/)
 

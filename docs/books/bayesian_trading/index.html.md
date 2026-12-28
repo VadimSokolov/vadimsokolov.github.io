@@ -2,7 +2,7 @@
 
 By Nicholas G. Polson and [Vadim Sokolov](https://orcid.org/0000-0002-6618-2965).
 
-[![PDF](https://vsokolov.org/books/icon-pdf.svg)](https://github.com/VadimSokolov/bayesian_trading/releases/download/v1.0.0/bayesian_trading.pdf "PDF") [![Source on GitHub](https://vsokolov.org/books/icon-github.svg)](https://github.com/VadimSokolov/bayesian_trading/tree/v1.0.0 "Source on GitHub") [![DOI 10.5281/zenodo.25704714](https://zenodo.org/badge/DOI/10.5281/zenodo.25704714.svg)](https://doi.org/10.5281/zenodo.25704714)
+[![PDF](https://vsokolov.org/books/icon-pdf.svg)](https://github.com/VadimSokolov/bayesian_trading/releases/download/v1.0.0/bayesian_trading.pdf "PDF") [![Source on GitHub](https://vsokolov.org/books/icon-github.svg)](https://github.com/VadimSokolov/bayesian_trading/tree/v1.0.0 "Source on GitHub") [![DOI 10.5281/zenodo.25704714](https://zenodo.org/badge/DOI/10.5281/zenodo.25704714.svg)](https://doi.org/10.5281/zenodo.25704714) [![Paperback, available at Amazon](https://vsokolov.org/books/available-at-amazon.png)](https://www.amazon.com/dp/B0HY2JZ57W "Paperback on Amazon")
 
 ## Description
 
