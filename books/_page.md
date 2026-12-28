@@ -2,6 +2,14 @@
 
 Books by Vadim Sokolov and coauthors. Each book is free to read as a PDF, and its source and code are on GitHub.
 
+## [Bayes, AI and Deep Learning](https://vsokolov.org/books/bayes_ai_deep_learning/) <small>Foundations of Data Science</small>
+
+[![Bayes, AI and Deep Learning: Foundations of Data Science](https://vsokolov.org/books/bayes_ai_deep_learning/cover.jpg)](https://vsokolov.org/books/bayes_ai_deep_learning/) Nick Polson and Vadim Sokolov. 2026. Edition 1.
+
+A textbook that develops Bayesian reasoning, statistical learning and deep learning as one probabilistic framework, from Bayes' rule and decision theory to neural networks, transformers and AI agents, with code in R and Python.
+
+[![PDF](https://vsokolov.org/books/icon-pdf.svg)](https://github.com/VadimSokolov/bayes_ai_deep_learning/releases/download/v1.1.0/bayes_ai_deep_learning.pdf "PDF") [![Online edition](https://vsokolov.org/books/icon-web.svg)](https://vsokolov.org/bayes_ai_deep_learning/ "Online edition") [![Source on GitHub](https://vsokolov.org/books/icon-github.svg)](https://github.com/VadimSokolov/bayes_ai_deep_learning "Source on GitHub") [![DOI 10.5281/zenodo.25707157](https://zenodo.org/badge/DOI/10.5281/zenodo.25707157.svg)](https://doi.org/10.5281/zenodo.25707157)
+
 ## [Clinical Trials in Practice](https://vsokolov.org/books/clinical_trials_in_practice/) <small>From Foundations to AI Agents</small>
 
 [![Clinical Trials in Practice: From Foundations to AI Agents](https://vsokolov.org/books/clinical_trials_in_practice/cover.jpg)](https://vsokolov.org/books/clinical_trials_in_practice/) Alexandra Sokolova and Vadim Sokolov. 2026. Edition 1.
@@ -105,14 +113,6 @@ Why the Collatz (3x+1) conjecture resists proof: the map as a random walk, an op
 A Bayesian statistics monograph built on de Finetti, Sanov and Bayes: exchangeable prediction under moment constraints gives maximum entropy laws, and testing, shrinkage, asymptotics and decision are read on one moderate deviation scale.
 
 [![PDF](https://vsokolov.org/books/icon-pdf.svg)](https://github.com/VadimSokolov/elements_bayes_information/releases/download/v1.0.0/elements_bayes_information.pdf "PDF") [![Source on GitHub](https://vsokolov.org/books/icon-github.svg)](https://github.com/VadimSokolov/elements_bayes_information "Source on GitHub") [![DOI 10.5281/zenodo.24067804](https://zenodo.org/badge/DOI/10.5281/zenodo.24067804.svg)](https://doi.org/10.5281/zenodo.24067804)
-
-## [Bayes, AI and Deep Learning](https://vsokolov.org/books/bayes_ai_deep_learning/) <small>Foundations of Data Science</small>
-
-[![Bayes, AI and Deep Learning: Foundations of Data Science](https://vsokolov.org/books/bayes_ai_deep_learning/cover.jpg)](https://vsokolov.org/books/bayes_ai_deep_learning/) Nick Polson and Vadim Sokolov. 2026. Edition 1.
-
-A textbook that develops Bayesian reasoning, statistical learning and deep learning as one probabilistic framework, from Bayes' rule and decision theory to neural networks, transformers and AI agents, with code in R and Python.
-
-[![PDF](https://vsokolov.org/books/icon-pdf.svg)](https://github.com/VadimSokolov/bayes_ai_deep_learning/releases/download/v1.0.8/bayes_ai_deep_learning.pdf "PDF") [![Online edition](https://vsokolov.org/books/icon-web.svg)](https://vsokolov.org/bayes_ai_deep_learning/ "Online edition") [![Source on GitHub](https://vsokolov.org/books/icon-github.svg)](https://github.com/VadimSokolov/bayes_ai_deep_learning "Source on GitHub") [![DOI 10.5281/zenodo.24060823](https://zenodo.org/badge/DOI/10.5281/zenodo.24060823.svg)](https://doi.org/10.5281/zenodo.24060823)
 
 ## [Bayesian Causality](https://vsokolov.org/books/bayesian_causality_book/) <small>Models, Accounting and the Bayesian Alternative to Double Machine Learning</small>
 
