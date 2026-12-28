@@ -2,6 +2,14 @@
 
 Books by Vadim Sokolov and coauthors. Each book is free to read as a PDF, and its source and code are on GitHub.
 
+## [Bayesian Trading](https://vsokolov.org/books/bayesian_trading/) <small>Livermore, Kelly, Dealers and the Mathematics of Speculation</small>
+
+[![Bayesian Trading: Livermore, Kelly, Dealers and the Mathematics of Speculation](https://vsokolov.org/books/bayesian_trading/cover.jpg)](https://vsokolov.org/books/bayesian_trading/) Nicholas G. Polson and Vadim Sokolov. 2026. Edition 1.
+
+A monograph that reads the old rules of speculation as optimal decisions under Bayesian learning, from Kelly betting and universal portfolios through indexing as survey sampling to covered calls, pin risk, gamma squeezes and perpetual futures.
+
+[![PDF](https://vsokolov.org/books/icon-pdf.svg)](https://github.com/VadimSokolov/bayesian_trading/releases/download/v1.0.0/bayesian_trading.pdf "PDF") [![Source on GitHub](https://vsokolov.org/books/icon-github.svg)](https://github.com/VadimSokolov/bayesian_trading "Source on GitHub") [![DOI 10.5281/zenodo.25704714](https://zenodo.org/badge/DOI/10.5281/zenodo.25704714.svg)](https://doi.org/10.5281/zenodo.25704714)
+
 ## [Bayesian Clinical Trials](https://vsokolov.org/books/bayesian_clinical_trials/)
 
 [![Bayesian Clinical Trials](https://vsokolov.org/books/bayesian_clinical_trials/cover.jpg)](https://vsokolov.org/books/bayesian_clinical_trials/) Nicholas G. Polson and Vadim Sokolov. 2026. Edition 1.
